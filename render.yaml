@@ -1,0 +1,24 @@
+# Render Blueprint: Dashboard → New → Blueprint → bu depoyu seç.
+# Gizli değerler (sync: false) kurulum sırasında Render panelinde sorulur; depoya yazılmaz.
+services:
+  - type: web
+    name: yks27-ajanda
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

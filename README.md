@@ -1,0 +1,62 @@
+# YKS 2027 Ajandası
+
+Sınav gününe (TYT 19 Haziran 2027, AYT 20 Haziran 2027) kadar günlük çalışma programı, deneme net takibi ve kişisel analiz sitesi.
+
+## Neler var
+
+- **Üyelik:** Kayıt → e-postaya 6 haneli doğrulama kodu → kullanıcı adı + şifre ile giriş. Şifremi unuttum (e-posta kodu ile sıfırlama), şifre değiştirme.
+- **Program (201 gün):**
+  - *Konu Kampı* (2 Ara – 28 Şub): Gönderdiğin 9 oynatma listesindeki 897 ders günlere dağıtıldı. TYT Fizik ve TYT Sosyal kitaptan.
+  - *Pekiştirme* (1 Mar – 30 Nis): Her gün TYT Mat + AYT Mat + Geometri + 2 AYT Fen + TYT Fen + Türkçe + Sosyal konu tekrarı. Hafta içi her akşam branş denemesi. Cumartesi TYT, pazar AYT genel deneme.
+  - *Deneme Kampı* (1 May – 12 Haz): Haftada 4 genel deneme (Salı ve Cumartesi TYT, Çarşamba ve Pazar AYT), Pazartesi ve Perşembe branş günü, Cuma zayıf konu günü. Zayıf konular Profilim sayfasındaki listeden gelir.
+  - *Son Hafta* (13–18 Haz): İki son prova, hafif tekrar, uyku düzeni, sınav hazırlığı.
+- **Devretme:** Gece yarısı ya da “Günü kapat” ile bitmeyen görevler sonraki günlere dağıtılır. Videolar günde en fazla 75 dk (pazar 180 dk) ek yük olacak şekilde yayılır. Soru açığı bir kez devreder.
+- **Soru sayacı:** Soru görevlerinin yanındaki kutuya çözdüğün sayıyı yazınca günün toplamı anında güncellenir. Hedefe ulaşınca görev kendiliğinden işaretlenir.
+- **Görünümler:** Günlük, haftalık, aylık.
+- **Denemeler:** Ayrı TYT ve AYT sayfaları. Doğru ve yanlış girilir, net otomatik hesaplanır. Toplam ve bölüm grafikleri, hedef çizgisi ve hata türü analizi var.
+- **Profilim:** Ad, soyad, e-posta, hedef üniversite ve bölüm, hedef sıralama ve netler, otomatik kişisel analiz, zayıf konular, güçlü yönler, haftalık günlük, motivasyon sözleri, program ayarları.
+
+## Çalıştırma (kendi bilgisayarında)
+
+Gereken tek şey Node.js 22.13 veya üstü. Ek paket kurulmaz.
+
+```powershell
+cd "C:\Users\belin\OneDrive\Desktop\yks27\site"
+node server.js
+```
+
+Sonra tarayıcıda http://localhost:3000 adresini aç.
+
+## Ayarlar (ortam değişkenleri)
+
+Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyasında tutulur, doğrulama kodları sunucu penceresine yazılır. Değişkenlerin tam listesi `.env.example` dosyasında.
+
+| Değişken | Ne işe yarar |
+|---|---|
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Verileri Turso bulut veritabanında tutar (Render için gerekli). |
+| `BREVO_API_KEY`, `MAIL_FROM` | Doğrulama kodlarını Brevo ile e-postaya gönderir. Bulutta çalışan yöntem bu. |
+| `SMTP_*` | Gmail uygulama şifresiyle gönderim. Yalnızca kendi bilgisayarında çalışır; Render ve Railway SMTP portlarını engeller. |
+| `COOKIE_SECURE=1`, `TRUST_PROXY=1` | HTTPS arkasında yayınlanınca (Render bunları `render.yaml` ile ayarlar). |
+
+## İnternette yayınlama: Render (ücretsiz) + Turso + Brevo
+
+1. **Turso:** turso.tech → hesap aç → yeni veritabanı (bölge: Frankfurt) → veritabanı sayfasından **URL** (`libsql://...`) ve **token** al.
+2. **Brevo:** brevo.com → hesap aç → *Senders* bölümünde gönderici e-posta adresini ekleyip doğrula → *SMTP & API → API Keys* bölümünden anahtar oluştur.
+3. **GitHub:** Bu klasörü özel (private) bir depoya gönder. `.env` ve `data/` gönderilmez.
+4. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şu dört değeri ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BREVO_API_KEY`, `MAIL_FROM` (ör. `YKS 2027 Ajandası <adresin@gmail.com>`; Brevo'da doğruladığın adres olmalı).
+5. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır.
+
+Ücretsiz Render servisi 15 dakika kullanılmayınca uyur. Uykudan sonraki ilk açılış yaklaşık 1 dakika sürer, sonra normal hızda çalışır. Veriler Turso'da durduğu için uyku ya da yeniden yükleme veri kaybettirmez.
+
+## Yedek
+
+- **Turso kullanıyorsan:** Turso panelinden veritabanının dökümünü alabilirsin.
+- **Yerelde çalışıyorsan:** `data/yks.db` dosyasını kopyalaman yeterli. Sunucu çalışırken kopyalayacaksan `-wal` ve `-shm` dosyalarını da al.
+
+## Kontrol
+
+```powershell
+node scripts/check-plan.js
+```
+
+Bu komut programı üretir ve özetini yazar: evreler, günlük hedefler, deneme sayıları ve dağıtılan video sayısı.

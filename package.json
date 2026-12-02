@@ -1,0 +1,14 @@
+{
+  "name": "yks27-ajanda",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YKS 2027 çalışma ajandası: üyelik, e-posta doğrulama, günlük/haftalık/aylık program, deneme net takibi.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node scripts/check-plan.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

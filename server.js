@@ -1,0 +1,370 @@
+'use strict';
+// YKS 2027 Ajandası — sunucu. Bağımlılık yok: node:http + node:crypto + (yerel SQLite veya Turso) + (Brevo veya SMTP).
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+try { process.loadEnvFile(path.join(__dirname, '.env')); } catch (e) { /* .env yoksa ortam değişkenleri kullanılır */ }
+const { openDb } = require('./lib/db');
+const { sendMail, provider, mailConfigured } = require('./lib/mailer');
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC = path.join(__dirname, 'public');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const APP_NAME = 'YKS 2027 Ajandası';
+const SESSION_DAYS = 30;
+const CODE_MINUTES = 15;
+const RESEND_SECONDS = 60;
+const DATA_KEYS = new Set(['progress', 'profile', 'settings', 'exams']);
+const MAX_BODY = 3 * 1024 * 1024;
+
+let db; // openDb() ile açılır
+
+const q = {
+  userByName: n => db.get('SELECT * FROM users WHERE username = ?', n),
+  userByEmail: e => db.get('SELECT * FROM users WHERE email = ?', e),
+  userById: id => db.get('SELECT * FROM users WHERE id = ?', id),
+  insertUser: (u, e, f, l, h, t) => db.run('INSERT INTO users (username, email, first_name, last_name, pass_hash, verified, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)', u, e, f, l, h, t),
+  setVerified: id => db.run('UPDATE users SET verified = 1 WHERE id = ?', id),
+  setPass: (h, id) => db.run('UPDATE users SET pass_hash = ? WHERE id = ?', h, id),
+  setNames: (f, l, id) => db.run('UPDATE users SET first_name = ?, last_name = ? WHERE id = ?', f, l, id),
+  async deleteUser(id) {
+    await db.run('DELETE FROM codes WHERE user_id = ?', id);
+    await db.run('DELETE FROM sessions WHERE user_id = ?', id);
+    await db.run('DELETE FROM user_data WHERE user_id = ?', id);
+    await db.run('DELETE FROM users WHERE id = ?', id);
+  },
+  getCode: (id, p) => db.get('SELECT * FROM codes WHERE user_id = ? AND purpose = ?', id, p),
+  putCode: (id, p, h, exp, sent) => db.run('INSERT OR REPLACE INTO codes (user_id, purpose, code_hash, expires_at, sent_at, attempts) VALUES (?, ?, ?, ?, ?, 0)', id, p, h, exp, sent),
+  bumpCode: (id, p) => db.run('UPDATE codes SET attempts = attempts + 1 WHERE user_id = ? AND purpose = ?', id, p),
+  delCode: (id, p) => db.run('DELETE FROM codes WHERE user_id = ? AND purpose = ?', id, p),
+  newSession: (h, id, exp) => db.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', h, id, exp),
+  getSession: h => db.get('SELECT * FROM sessions WHERE token_hash = ?', h),
+  delSession: h => db.run('DELETE FROM sessions WHERE token_hash = ?', h),
+  delUserSessions: id => db.run('DELETE FROM sessions WHERE user_id = ?', id),
+  purgeSessions: t => db.run('DELETE FROM sessions WHERE expires_at < ?', t),
+  getData: id => db.all('SELECT key, value, updated_at FROM user_data WHERE user_id = ?', id),
+  putData: (id, k, v, t) => db.run('INSERT OR REPLACE INTO user_data (user_id, key, value, updated_at) VALUES (?, ?, ?, ?)', id, k, v, t),
+};
+
+// ---------- yardımcılar ----------
+const now = () => Date.now();
+const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
+
+function hashPassword(pw) {
+  return new Promise((resolve, reject) => {
+    const salt = crypto.randomBytes(16);
+    crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (err, key) => {
+      if (err) return reject(err);
+      resolve(`scrypt$${salt.toString('hex')}$${key.toString('hex')}`);
+    });
+  });
+}
+function checkPassword(pw, stored) {
+  return new Promise(resolve => {
+    const [alg, saltHex, keyHex] = String(stored).split('$');
+    if (alg !== 'scrypt' || !saltHex || !keyHex) return resolve(false);
+    const expected = Buffer.from(keyHex, 'hex');
+    crypto.scrypt(pw, Buffer.from(saltHex, 'hex'), expected.length, { N: 16384, r: 8, p: 1 }, (err, key) => {
+      if (err) return resolve(false);
+      resolve(crypto.timingSafeEqual(key, expected));
+    });
+  });
+}
+
+// Basit hız sınırı (bellekte)
+const buckets = new Map();
+function limited(key, max, windowMs) {
+  const t = now();
+  const b = buckets.get(key);
+  if (!b || b.reset < t) { buckets.set(key, { n: 1, reset: t + windowMs }); return false; }
+  b.n++;
+  return b.n > max;
+}
+setInterval(() => {
+  const t = now();
+  for (const [k, b] of buckets) if (b.reset < t) buckets.delete(k);
+  if (db) q.purgeSessions(t).catch(() => {});
+}, 10 * 60 * 1000).unref();
+
+const publicUser = u => ({ username: u.username, email: u.email, firstName: u.first_name, lastName: u.last_name, verified: !!u.verified, createdAt: u.created_at });
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+async function issueCode(user, purpose) {
+  const existing = await q.getCode(user.id, purpose);
+  if (existing && now() - existing.sent_at < RESEND_SECONDS * 1000) {
+    const wait = Math.ceil((RESEND_SECONDS * 1000 - (now() - existing.sent_at)) / 1000);
+    return { ok: false, wait };
+  }
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  await q.putCode(user.id, purpose, sha256(user.id + ':' + code), now() + CODE_MINUTES * 60 * 1000, now());
+  const what = purpose === 'reset' ? 'şifre sıfırlama' : 'e-posta doğrulama';
+  const text = `Merhaba ${user.first_name},\n\n${APP_NAME} ${what} kodun: ${code}\n\nKod ${CODE_MINUTES} dakika geçerlidir. Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.\n`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#161a24">
+    <p>Merhaba ${escapeHtml(user.first_name)},</p>
+    <p>${APP_NAME} ${what} kodun:</p>
+    <p style="font-size:30px;font-weight:bold;letter-spacing:6px;margin:16px 0">${code}</p>
+    <p>Kod ${CODE_MINUTES} dakika geçerlidir. Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.</p></div>`;
+  if (!mailConfigured()) {
+    console.log(`[GELİŞTİRME] E-posta sağlayıcısı ayarlı değil. ${user.username} için ${what} kodu: ${code}`);
+    return { ok: true, mailSent: false };
+  }
+  try {
+    await sendMail({ to: user.email, subject: `${APP_NAME} – ${what} kodun: ${code}`, text, html });
+    return { ok: true, mailSent: true };
+  } catch (err) {
+    console.error('E-posta gönderilemedi:', err.message);
+    await q.delCode(user.id, purpose);
+    return { ok: false, error: 'Doğrulama e-postası gönderilemedi. Biraz sonra tekrar dene; sorun sürerse site yöneticisi e-posta ayarlarını kontrol etmeli.' };
+  }
+}
+async function checkCode(user, purpose, code) {
+  const row = await q.getCode(user.id, purpose);
+  if (!row) return 'Geçerli bir kod yok. Yeni kod iste.';
+  if (row.expires_at < now()) { await q.delCode(user.id, purpose); return 'Kodun süresi doldu. Yeni kod iste.'; }
+  if (row.attempts >= 5) { await q.delCode(user.id, purpose); return 'Çok fazla hatalı deneme. Yeni kod iste.'; }
+  const given = sha256(user.id + ':' + String(code || '').trim());
+  if (!crypto.timingSafeEqual(Buffer.from(given), Buffer.from(row.code_hash))) { await q.bumpCode(user.id, purpose); return 'Kod hatalı.'; }
+  await q.delCode(user.id, purpose);
+  return null;
+}
+
+function parseCookies(req) {
+  const out = {};
+  (req.headers.cookie || '').split(';').forEach(p => {
+    const i = p.indexOf('=');
+    if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  });
+  return out;
+}
+function isHttps(req) { return process.env.COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https'; }
+async function startSession(req, res, user) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await q.newSession(sha256(token), user.id, now() + SESSION_DAYS * 864e5);
+  res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${isHttps(req) ? '; Secure' : ''}`);
+}
+async function currentUser(req) {
+  const token = parseCookies(req).sid;
+  if (!token) return null;
+  const s = await q.getSession(sha256(token));
+  if (!s || s.expires_at < now()) return null;
+  const u = await q.userById(s.user_id);
+  return u && u.verified ? u : null;
+}
+
+function send(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(Object.assign(new Error('Veri çok büyük'), { status: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      catch (e) { reject(Object.assign(new Error('Geçersiz JSON'), { status: 400 })); }
+    });
+    req.on('error', reject);
+  });
+}
+const clientIp = req => (process.env.TRUST_PROXY === '1' && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+
+const RE_USER = /^[a-zA-Z0-9_.]{3,24}$/;
+const RE_MAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[a-zA-Z]{2,24}$/;
+const cleanName = s => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 50);
+function maskEmail(e) {
+  const [u, d] = String(e).split('@');
+  return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '*'.repeat(Math.min(6, u.length - 2))) + '@' + d;
+}
+
+// ---------- API ----------
+const routes = {
+  'POST /api/auth/register': async (req, res, body) => {
+    if (limited('reg:' + clientIp(req), 8, 3600e3)) return send(res, 429, { error: 'Çok fazla kayıt denemesi. Biraz sonra tekrar dene.' });
+    const firstName = cleanName(body.firstName), lastName = cleanName(body.lastName);
+    const username = String(body.username || '').trim(), email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    if (!firstName || !lastName) return send(res, 400, { error: 'Ad ve soyad gerekli.' });
+    if (!RE_USER.test(username)) return send(res, 400, { error: 'Kullanıcı adı 3–24 karakter olmalı; harf, rakam, nokta ve alt çizgi kullanılabilir.' });
+    if (!RE_MAIL.test(email)) return send(res, 400, { error: 'Geçerli bir e-posta adresi gir.' });
+    if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'Şifre en az 8 karakter olmalı.' });
+    if (!/[a-zA-ZçğıöşüÇĞİÖŞÜ]/.test(password) || !/\d/.test(password)) return send(res, 400, { error: 'Şifre en az bir harf ve bir rakam içermeli.' });
+    const byName = await q.userByName(username), byMail = await q.userByEmail(email);
+    if (byName && byName.verified) return send(res, 409, { error: 'Bu kullanıcı adı alınmış.' });
+    if (byMail && byMail.verified) return send(res, 409, { error: 'Bu e-posta adresiyle kayıtlı bir hesap var. Giriş yapmayı dene.' });
+    // Doğrulanmamış eski kayıtlar yeniden kayıtta silinir
+    if (byName) await q.deleteUser(byName.id);
+    if (byMail && (!byName || byMail.id !== byName.id)) await q.deleteUser(byMail.id);
+    const hash = await hashPassword(password);
+    const info = await q.insertUser(username, email, firstName, lastName, hash, now());
+    const user = info.lastInsertRowid ? await q.userById(info.lastInsertRowid) : await q.userByName(username);
+    const r = await issueCode(user, 'verify');
+    if (!r.ok && r.error) { await q.deleteUser(user.id); return send(res, 502, { error: r.error }); }
+    send(res, 200, { ok: true, username: user.username, emailMasked: maskEmail(user.email), mailSent: !!r.mailSent });
+  },
+
+  'POST /api/auth/verify': async (req, res, body) => {
+    const user = await q.userByName(String(body.username || '').trim());
+    if (!user) return send(res, 400, { error: 'Kullanıcı bulunamadı.' });
+    if (user.verified) return send(res, 400, { error: 'Hesap zaten doğrulanmış. Giriş yapabilirsin.' });
+    if (limited('ver:' + user.id, 20, 3600e3)) return send(res, 429, { error: 'Çok fazla deneme.' });
+    const err = await checkCode(user, 'verify', body.code);
+    if (err) return send(res, 400, { error: err });
+    await q.setVerified(user.id);
+    await startSession(req, res, user);
+    send(res, 200, { ok: true, user: publicUser(await q.userById(user.id)) });
+  },
+
+  'POST /api/auth/resend': async (req, res, body) => {
+    const user = await q.userByName(String(body.username || '').trim());
+    if (!user || user.verified) return send(res, 200, { ok: true });
+    const r = await issueCode(user, 'verify');
+    if (!r.ok) return send(res, r.wait ? 429 : 502, { error: r.wait ? `Yeni kod için ${r.wait} sn bekle.` : r.error });
+    send(res, 200, { ok: true, emailMasked: maskEmail(user.email), mailSent: !!r.mailSent });
+  },
+
+  'POST /api/auth/login': async (req, res, body) => {
+    const username = String(body.username || '').trim(), password = String(body.password || '');
+    if (limited('login:' + clientIp(req) + ':' + username.toLowerCase(), 10, 15 * 60e3)) return send(res, 429, { error: 'Çok fazla deneme. 15 dakika sonra tekrar dene.' });
+    const user = await q.userByName(username);
+    if (!user || !(await checkPassword(password, user.pass_hash))) return send(res, 401, { error: 'Kullanıcı adı veya şifre hatalı.' });
+    if (!user.verified) {
+      const r = await issueCode(user, 'verify');
+      return send(res, 200, { needVerify: true, username: user.username, emailMasked: maskEmail(user.email), mailSent: !!r.mailSent, wait: r.wait || 0 });
+    }
+    await startSession(req, res, user);
+    send(res, 200, { ok: true, user: publicUser(user) });
+  },
+
+  'POST /api/auth/logout': async (req, res) => {
+    const token = parseCookies(req).sid;
+    if (token) await q.delSession(sha256(token));
+    res.setHeader('Set-Cookie', 'sid=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0');
+    send(res, 200, { ok: true });
+  },
+
+  'POST /api/auth/forgot': async (req, res, body) => {
+    if (limited('forgot:' + clientIp(req), 10, 3600e3)) return send(res, 429, { error: 'Çok fazla istek. Biraz sonra tekrar dene.' });
+    const user = await q.userByName(String(body.username || '').trim());
+    let mailSent = false;
+    if (user && user.verified) { const r = await issueCode(user, 'reset'); mailSent = !!r.mailSent; if (r.wait) return send(res, 429, { error: `Yeni kod için ${r.wait} sn bekle.` }); }
+    send(res, 200, { ok: true, mailSent });
+  },
+
+  'POST /api/auth/reset': async (req, res, body) => {
+    const user = await q.userByName(String(body.username || '').trim());
+    const password = String(body.password || '');
+    if (!user || !user.verified) return send(res, 400, { error: 'Kod hatalı.' });
+    if (password.length < 8 || !/\d/.test(password)) return send(res, 400, { error: 'Yeni şifre en az 8 karakter olmalı ve rakam içermeli.' });
+    const err = await checkCode(user, 'reset', body.code);
+    if (err) return send(res, 400, { error: err });
+    await q.setPass(await hashPassword(password), user.id);
+    await q.delUserSessions(user.id);
+    send(res, 200, { ok: true });
+  },
+
+  'POST /api/auth/password': async (req, res, body, user) => {
+    if (!(await checkPassword(String(body.current || ''), user.pass_hash))) return send(res, 400, { error: 'Mevcut şifre hatalı.' });
+    const next = String(body.next || '');
+    if (next.length < 8 || !/\d/.test(next)) return send(res, 400, { error: 'Yeni şifre en az 8 karakter olmalı ve rakam içermeli.' });
+    await q.setPass(await hashPassword(next), user.id);
+    send(res, 200, { ok: true });
+  },
+
+  'GET /api/me': async (req, res, body, user) => {
+    const data = {};
+    for (const row of await q.getData(user.id)) { try { data[row.key] = JSON.parse(row.value); } catch (e) {} }
+    send(res, 200, { user: publicUser(user), data, mailConfigured: mailConfigured() });
+  },
+
+  'PATCH /api/me': async (req, res, body, user) => {
+    const f = cleanName(body.firstName), l = cleanName(body.lastName);
+    if (!f || !l) return send(res, 400, { error: 'Ad ve soyad boş olamaz.' });
+    await q.setNames(f, l, user.id);
+    send(res, 200, { ok: true, user: publicUser(await q.userById(user.id)) });
+  },
+};
+
+async function api(req, res, pathname) {
+  // CSRF koruması: durum değiştiren isteklerde özel başlık ve aynı köken
+  if (req.method !== 'GET') {
+    if (req.headers['x-requested-with'] !== 'yks-ajanda') return send(res, 403, { error: 'Geçersiz istek.' });
+    const origin = req.headers.origin;
+    try { if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Geçersiz köken.' }); }
+    catch (e) { return send(res, 403, { error: 'Geçersiz köken.' }); }
+  }
+  let body = {};
+  try { if (req.method !== 'GET') body = await readBody(req); } catch (e) { return send(res, e.status || 400, { error: e.message }); }
+
+  try {
+    const dataMatch = pathname.match(/^\/api\/data\/([a-z]+)$/);
+    if (dataMatch && req.method === 'PUT') {
+      const user = await currentUser(req);
+      if (!user) return send(res, 401, { error: 'Oturum gerekli.' });
+      if (!DATA_KEYS.has(dataMatch[1])) return send(res, 400, { error: 'Bilinmeyen veri.' });
+      await q.putData(user.id, dataMatch[1], JSON.stringify(body.value ?? null), now());
+      return send(res, 200, { ok: true, savedAt: now() });
+    }
+    const handler = routes[req.method + ' ' + pathname];
+    if (!handler) return send(res, 404, { error: 'Bulunamadı.' });
+    const needsAuth = !pathname.startsWith('/api/auth/') || pathname === '/api/auth/password';
+    const user = needsAuth ? await currentUser(req) : null;
+    if (needsAuth && !user) return send(res, 401, { error: 'Oturum gerekli.' });
+    await handler(req, res, body, user);
+  } catch (e) {
+    console.error(e);
+    if (!res.headersSent) send(res, 500, { error: 'Sunucu hatası. Biraz sonra tekrar dene.' });
+  }
+}
+
+// ---------- statik dosyalar ----------
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+function serveStatic(req, res, pathname) {
+  let rel;
+  try { rel = decodeURIComponent(pathname); } catch (e) { res.writeHead(400); return res.end(); }
+  if (rel === '/') rel = '/index.html';
+  const file = path.normalize(path.join(PUBLIC, rel));
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, buf) => {
+    if (err) {
+      if (!path.extname(rel)) return serveStatic(req, res, '/'); // tek sayfa uygulaması
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Bulunamadı');
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(buf);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+  const { pathname } = new URL(req.url, 'http://x');
+  if (pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (pathname.startsWith('/api/')) return void api(req, res, pathname);
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  serveStatic(req, res, pathname);
+});
+
+openDb({ dataDir: DATA_DIR }).then(d => {
+  db = d;
+  server.listen(PORT, () => {
+    console.log(`${APP_NAME} çalışıyor: http://localhost:${PORT}`);
+    console.log(`Veritabanı: ${db.kind === 'turso' ? 'Turso (bulut)' : 'yerel SQLite (' + path.join(DATA_DIR, 'yks.db') + ')'}`);
+    const p = provider();
+    console.log(p === 'brevo' ? 'E-posta: Brevo API ile gönderilecek.' : p === 'smtp' ? `E-posta: ${process.env.SMTP_HOST} (SMTP) ile gönderilecek.` : 'E-posta sağlayıcısı ayarlı değil: doğrulama kodları bu konsola yazılacak (.env.example dosyasına bak).');
+  });
+}).catch(err => {
+  console.error('Veritabanı açılamadı:', err.message);
+  process.exit(1);
+});
