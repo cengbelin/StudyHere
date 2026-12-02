@@ -472,7 +472,136 @@
     'Geride kaldıysan plan seni yakalar: kalanlar yarına taşındı, devam et.',
   ];
 
+  // ---------- kişisel program (yapay zekâ + kullanıcı) ----------
+  const SUBJ_CLASS = { mat: 'mat', pro: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tyt', par: 'tyt', edb: 'tyt', tar: 'sos', cog: 'sos', fel: 'sos', din: 'sos', dil: 'geo', gen: 'rut' };
+  const SUBJ_STAT = { mat: 'mat', pro: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tur', par: 'tur', edb: 'tur', tar: 'sos', cog: 'sos', fel: 'sos', din: 'sos', dil: 'mix', gen: 'mix' };
+  const norm = s => String(s || '').toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, ' ').trim();
+  const ytSearch = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q.replace(/\s+/g, ' ').trim());
+  function findKnown(lists, topic) {
+    const t = norm(topic);
+    if (!t) return null;
+    for (const l of lists || []) {
+      const q = QUEUES[QUEUE_OF_LIST[l]] || [];
+      const hit = q.find(x => x[0] && x[1] === l && !x[4] && (norm(x[2]).startsWith(t) || norm(x[2]).includes(t))) || q.find(x => x[0] && x[1] === l && !x[4] && t.includes(norm(x[2].split(' – ')[0].replace(/\s+\d+$/, ''))));
+      if (hit) return `https://www.youtube.com/watch?v=${hit[0]}&list=${LISTS[l].id}`;
+    }
+    return null;
+  }
+  function normProgram(p, today) {
+    const e = { v: 2, name: '', start: today, template: { enabled: false }, restWeekdays: [], tracks: [], exams: [], oneoffs: {} };
+    if (!p || typeof p !== 'object') return e;
+    return {
+      v: 2, name: p.name || '', start: p.start || today, template: { enabled: !!(p.template && p.template.enabled) },
+      restWeekdays: p.restWeekdays || [], tracks: Array.isArray(p.tracks) ? p.tracks : [], exams: Array.isArray(p.exams) ? p.exams : [],
+      oneoffs: p.oneoffs && typeof p.oneoffs === 'object' ? p.oneoffs : {},
+    };
+  }
+  function expandTrack(t, push, lastStudy) {
+    const to = t.to > lastStudy ? lastStudy : t.to;
+    const occ = [];
+    for (let d = t.from; d <= to; d = addDays(d, 1)) if ((t.weekdays || []).includes(dow(d))) occ.push(d);
+    const topics = t.topics || [];
+    const N = occ.length, L = topics.length;
+    const sess = occ.map(() => []);
+    if (L && N) {
+      if (topics.some(x => x.sessions)) {
+        let k = 0;
+        topics.forEach((tp, ti) => { const n = tp.sessions || 1; for (let j = 0; j < n && k < N; j++, k++) sess[k].push({ ti, j, n }); });
+      } else {
+        for (let k = 0; k < N; k++) {
+          const a = Math.floor(k * L / N), b = Math.max(a + 1, Math.floor((k + 1) * L / N));
+          for (let ti = a; ti < b && ti < L; ti++) sess[k].push({ ti });
+        }
+        // bir konu birden fazla oturuma yayıldıysa kaçıncı oturum olduğunu yaz
+        const cnt = {}, seen = {};
+        sess.forEach(s => s.forEach(x => { cnt[x.ti] = (cnt[x.ti] || 0) + 1; }));
+        sess.forEach(s => s.forEach(x => { seen[x.ti] = (seen[x.ti] || 0) + 1; x.j = seen[x.ti] - 1; x.n = cnt[x.ti]; }));
+      }
+    }
+    const cls = SUBJ_CLASS[t.subject] || 'rut';
+    occ.forEach((d, k) => {
+      const parts = sess[k];
+      const tasks = [];
+      const videoMin = t.questions ? Math.max(10, Math.round(t.minutes * 0.45)) : t.minutes;
+      parts.forEach((x, i) => {
+        const tp = topics[x.ti];
+        const known = t.lists ? findKnown(t.lists, tp.name) : null;
+        const part = x.n > 1 ? ` (${x.j + 1}/${x.n})` : '';
+        tasks.push({ key: `tk:${t.id}:${d}:${i}`, kind: 'task', title: tp.name + part, min: Math.round(videoMin / parts.length), carry: true,
+          url: known || ytSearch(`${t.teacher || ''} ${t.title} ${tp.name}`),
+          sub: known ? `Konu videosu · ${t.teacher}` : `YouTube’da ara${t.teacher ? ' · ' + t.teacher : ''}` });
+      });
+      if (!parts.length) tasks.push({ key: `tk:${t.id}:${d}:r`, kind: 'task', title: L ? 'Tekrar: geçmiş konulardan karma çalışma' : (t.note || `${t.title} çalışması`), min: videoMin, carry: false,
+        url: !L && t.teacher ? ytSearch(`${t.teacher} ${t.title}`) : null, sub: L ? 'Yanlış defterini ve özetleri oku' : (t.teacher ? `Önerilen hoca: ${t.teacher}` : '') });
+      if (t.questions) tasks.push({ key: `s:${d}:tr-${t.id}:0`, kind: 'soru', title: 'Soru çözümü', target: t.questions, sub: t.source || 'Soru bankası', perQ: Math.max(0.6, (t.minutes - videoMin) / t.questions), subj: SUBJ_STAT[t.subject] || 'mix', carry: true });
+      push(d, { key: 'tr-' + t.id, time: t.time, title: t.title, cls, tasks, lvl: t.teacher || '', topic: parts.map(x => topics[x.ti].name).join(' · ') || (t.note || ''), own: true });
+    });
+  }
+  function expandExam(x, push, lastStudy) {
+    const to = x.to > lastStudy ? lastStudy : x.to;
+    for (let d = x.from; d <= to; d = addDays(d, 1)) {
+      if (dow(d) !== x.weekday) continue;
+      const genel = x.kind !== 'BRANS';
+      push(d, { key: 'ex-' + x.id, time: x.time, title: x.title, cls: 'den', tag: genel ? x.kind + ' Deneme' : 'Branş', lvl: genel ? x.kind : 'Branş', own: true,
+        topic: genel ? `Sınav saatinde, süre tutarak çöz; bitince netlerini “${x.kind} Denemeler” sayfasına gir.` : '',
+        tasks: [
+          { key: genel ? `d:${d}:${x.kind.toLowerCase()}` : `d:${d}:br-${x.id}`, kind: 'deneme', title: x.title, target: x.questions, min: x.minutes, sub: x.source || 'Tek oturum, optik formla', exam: genel ? x.kind : null, carry: true },
+          { key: `k:${d}:an-${x.id}`, kind: 'task', title: 'Deneme analizi: yanlış ve boşları konu konu ayır', min: genel ? 60 : 25, sub: 'Hata türünü (bilgi, işlem, dikkat, süre) not et', carry: false },
+        ] });
+    }
+  }
+  function oneoffBlock(d, b) {
+    const subj = b.subject || 'gen';
+    return { key: 'o-' + b.id, time: b.time || '18:00', title: b.title, cls: SUBJ_CLASS[subj] || 'rut', lvl: 'Ek', own: true,
+      tasks: (b.tasks || []).map((x, i) => x.kind === 'soru'
+        ? { key: `o:${b.id}:${i}`, kind: 'soru', title: x.title, target: x.questions || 10, perQ: 1.5, subj: SUBJ_STAT[subj] || 'mix', sub: 'Ek görev', carry: true }
+        : { key: `o:${b.id}:${i}`, kind: 'task', title: x.title, min: x.minutes || 0, carry: true,
+            url: x.kind === 'video' ? ytSearch(`${x.teacher || ''} ${x.topic || x.title}`) : null, sub: x.kind === 'video' ? `YouTube’da ara${x.teacher ? ' · ' + x.teacher : ''}` : 'Ek görev' }) };
+  }
+  function examDayBlocks(d, isT) {
+    return [
+      { key: 'sinav', time: '10:15', title: isT ? 'TYT – YKS 1. oturum' : 'AYT – YKS 2. oturum', cls: 'den', tasks: [{ key: `k:${d}:sinav`, kind: 'task', title: isT ? 'TYT sınavı (165 dk)' : 'AYT sınavı (180 dk)', min: isT ? 165 : 180, sub: 'Kolaydan zora git, işaretlemeyi bölüm sonlarında yap. Başarılar!', carry: false }] },
+    ];
+  }
+  function buildPlan(programIn, settingsIn, profileIn, today) {
+    const s = Object.assign({}, DEFAULTS, settingsIn || {});
+    const program = normProgram(programIn, today);
+    const exam = s.examDate, ayt = addDays(exam, 1), lastStudy = addDays(exam, -1);
+    const tpl = program.template.enabled ? generate(s, profileIn) : null;
+    let start = program.start && program.start < today ? program.start : today;
+    if (tpl && tpl.start < start) start = tpl.start;
+    for (const t of program.tracks) if (t.from && t.from < start) start = t.from;
+    for (const d of Object.keys(program.oneoffs)) if ((program.oneoffs[d] || []).length && d < start) start = d;
+    if (start > exam) start = exam;
+    const own = {};
+    const push = (d, b) => { (own[d] = own[d] || []).push(b); };
+    for (const t of program.tracks) expandTrack(t, push, lastStudy);
+    for (const x of program.exams) expandExam(x, push, lastStudy);
+    for (const [d, list] of Object.entries(program.oneoffs)) for (const b of list || []) push(d, oneoffBlock(d, b));
+    const w0 = mondayOf(start);
+    const hasOwn = program.tracks.length > 0 || program.exams.length > 0;
+    const days = [];
+    for (let d = start; d <= ayt; d = addDays(d, 1)) {
+      const td = tpl && tpl.byDate[d] !== undefined ? tpl.days[tpl.byDate[d]] : null;
+      let blocks = td ? td.blocks.slice() : [];
+      if (!td && (d === exam || d === ayt)) blocks = blocks.concat(examDayBlocks(d, d === exam));
+      const mine = own[d] || [];
+      if (mine.length) {
+        const keys = new Set(blocks.flatMap(b => (b.tasks || []).map(t => t.key)));
+        for (const b of mine) for (const t of b.tasks) if (keys.has(t.key)) t.key += ':2';
+        blocks = blocks.concat(mine).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      }
+      const ph = td ? { n: td.phase, name: td.phaseName } : d >= exam ? { n: 5, name: 'Sınav' } : (hasOwn || mine.length) ? { n: 1, name: program.name || 'Kişisel program' } : { n: 0, name: 'Program boş' };
+      const ownTag = (mine.find(b => b.tag) || {}).tag;
+      days.push({ date: d, phase: ph.n, phaseName: ph.name, sunday: dow(d) === 0, w: Math.floor(diffDays(w0, d) / 7) + 1, blocks, tag: td && td.tag ? td.tag : ownTag || (d === exam ? 'TYT Sınavı' : d === ayt ? 'AYT Sınavı' : '') });
+    }
+    const phases = tpl ? tpl.phases : [{ n: 1, name: program.name || 'Kişisel program', from: start, to: lastStudy }, { n: 5, name: 'Sınav', from: exam, to: ayt }];
+    const byDate = Object.fromEntries(days.map((x, i) => [x.date, i]));
+    return { days, byDate, phases, settings: s, exam, ayt, lastStudy, start, template: !!tpl, program, empty: !tpl && !hasOwn && !Object.values(program.oneoffs).some(l => (l || []).length) };
+  }
+
   window.YKS = Object.assign(window.YKS || {}, {
+    buildPlan, normProgram, ytSearch, SUBJ_CLASS,
     LISTS, QUEUES, TOPICS, SOSYAL, SUBJ, DEFAULTS, INTENSITY, QUOTES, MONTHS, WD,
     date: { pad, addDays, dow, diffDays, mondayOf, todayISO, fmtDate, fmtShort, toUTC },
     generate, emptyProgress, normalizeProgress, dayTasks, planTasks, isComplete, solvedOf, dayStats, processCarry, doneBaseSet, completeBaseSet, countable,

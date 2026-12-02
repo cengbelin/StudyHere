@@ -8,6 +8,10 @@ const crypto = require('node:crypto');
 try { process.loadEnvFile(path.join(__dirname, '.env')); } catch (e) { /* .env yoksa ortam değişkenleri kullanılır */ }
 const { openDb } = require('./lib/db');
 const { sendMail, provider, mailConfigured } = require('./lib/mailer');
+let ai = null;
+try { ai = require('./lib/ai'); } catch (e) { console.warn('Yapay zekâ modülü yüklenemedi (npm install çalıştırıldı mı?):', e.message); }
+const aiReady = () => !!(ai && ai.aiConfigured());
+const AI_DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 40;
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -16,7 +20,9 @@ const APP_NAME = 'YKS 2027 Ajandası';
 const SESSION_DAYS = 30;
 const CODE_MINUTES = 15;
 const RESEND_SECONDS = 60;
-const DATA_KEYS = new Set(['progress', 'profile', 'settings', 'exams']);
+const DATA_KEYS = new Set(['progress', 'profile', 'settings', 'exams', 'program']);
+const DEFAULT_EXAM_DATE = '2027-06-19';
+const todayTR = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Türkiye saati (UTC+3)
 const MAX_BODY = 3 * 1024 * 1024;
 
 let db; // openDb() ile açılır
@@ -45,6 +51,7 @@ const q = {
   delUserSessions: id => db.run('DELETE FROM sessions WHERE user_id = ?', id),
   purgeSessions: t => db.run('DELETE FROM sessions WHERE expires_at < ?', t),
   getData: id => db.all('SELECT key, value, updated_at FROM user_data WHERE user_id = ?', id),
+  async getJson(id, key) { const r = await db.get('SELECT value FROM user_data WHERE user_id = ? AND key = ?', id, key); try { return r ? JSON.parse(r.value) : null; } catch (e) { return null; } },
   putData: (id, k, v, t) => db.run('INSERT OR REPLACE INTO user_data (user_id, key, value, updated_at) VALUES (?, ?, ?, ?)', id, k, v, t),
 };
 
@@ -282,7 +289,46 @@ const routes = {
   'GET /api/me': async (req, res, body, user) => {
     const data = {};
     for (const row of await q.getData(user.id)) { try { data[row.key] = JSON.parse(row.value); } catch (e) {} }
-    send(res, 200, { user: publicUser(user), data, mailConfigured: mailConfigured() });
+    delete data.chat; delete data.ai_usage;
+    send(res, 200, { user: publicUser(user), data, mailConfigured: mailConfigured(), aiConfigured: aiReady() });
+  },
+
+  'GET /api/ai/history': async (req, res, body, user) => {
+    const chat = (await q.getJson(user.id, 'chat')) || [];
+    const usage = (await q.getJson(user.id, 'ai_usage')) || {};
+    const used = usage.date === todayTR() ? usage.n : 0;
+    send(res, 200, { messages: chat.slice(-40), aiConfigured: aiReady(), left: Math.max(0, AI_DAILY_LIMIT - used) });
+  },
+
+  'POST /api/ai/reset': async (req, res, body, user) => {
+    await q.putData(user.id, 'chat', '[]', now());
+    send(res, 200, { ok: true });
+  },
+
+  'POST /api/ai/chat': async (req, res, body, user) => {
+    if (!aiReady()) return send(res, 503, { error: 'Yapay zekâ asistanı henüz ayarlanmadı. Site yöneticisi ANTHROPIC_API_KEY değişkenini eklemeli.' });
+    const message = String(body.message || '').trim().slice(0, 2000);
+    if (!message) return send(res, 400, { error: 'Mesaj boş.' });
+    if (limited('ai:' + user.id, 6, 60e3)) return send(res, 429, { error: 'Biraz yavaş: dakikada en fazla 6 mesaj.' });
+    const today = todayTR();
+    const usage = (await q.getJson(user.id, 'ai_usage')) || {};
+    const used = usage.date === today ? usage.n : 0;
+    if (used >= AI_DAILY_LIMIT) return send(res, 429, { error: `Bugünkü ${AI_DAILY_LIMIT} mesaj hakkın doldu. Yarın tekrar yazabilirsin.` });
+    await q.putData(user.id, 'ai_usage', JSON.stringify({ date: today, n: used + 1 }), now());
+    const [chat, profile, program, settings] = await Promise.all(['chat', 'profile', 'program', 'settings'].map(k => q.getJson(user.id, k)));
+    const examDate = (settings && settings.examDate) || DEFAULT_EXAM_DATE;
+    let out;
+    try {
+      out = await ai.chat({ message, history: (chat || []).slice(-24), user: publicUser(user), profile, program, settings, today, examDate });
+    } catch (err) {
+      console.error('Yapay zekâ hatası:', err && err.message);
+      return send(res, 502, { error: ai.errorMessage(err) });
+    }
+    const hist = (chat || []).concat([{ role: 'user', text: message, at: now() }, { role: 'assistant', text: out.reply, at: now(), changed: out.changed }]).slice(-60);
+    await q.putData(user.id, 'chat', JSON.stringify(hist), now());
+    if (out.changed) await q.putData(user.id, 'program', JSON.stringify(out.program), now());
+    if (out.settings) await q.putData(user.id, 'settings', JSON.stringify(out.settings), now());
+    send(res, 200, { reply: out.reply, changed: out.changed, program: out.program, settings: out.settings, left: Math.max(0, AI_DAILY_LIMIT - used - 1) });
   },
 
   'PATCH /api/me': async (req, res, body, user) => {
@@ -363,6 +409,7 @@ openDb({ dataDir: DATA_DIR }).then(d => {
     console.log(`Veritabanı: ${db.kind === 'turso' ? 'Turso (bulut)' : 'yerel SQLite (' + path.join(DATA_DIR, 'yks.db') + ')'}`);
     const p = provider();
     console.log(p === 'brevo' ? 'E-posta: Brevo API ile gönderilecek.' : p === 'smtp' ? `E-posta: ${process.env.SMTP_HOST} (SMTP) ile gönderilecek.` : 'E-posta sağlayıcısı ayarlı değil: doğrulama kodları bu konsola yazılacak (.env.example dosyasına bak).');
+    console.log(aiReady() ? `Yapay zekâ asistanı: açık (${ai.MODEL}).` : 'Yapay zekâ asistanı: kapalı (ANTHROPIC_API_KEY yok).');
   });
 }).catch(err => {
   console.error('Veritabanı açılamadı:', err.message);

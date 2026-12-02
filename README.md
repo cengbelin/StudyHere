@@ -4,6 +4,11 @@ Sınav gününe (TYT 19 Haziran 2027, AYT 20 Haziran 2027) kadar günlük çalı
 
 ## Neler var
 
+- **Ajanda AI (sağ alttaki sohbet balonu):** Öğrenci hedefini yazar (ne, ne zamana kadar, günde kaç saat). Asistan kişisel programı kurar, her derse katalogdaki hocalardan birini önerir ve doğrudan ajandaya ekler. Sonradan "haftaya 2 deneme ekle", "programımı hafiflet" gibi isteklerle düzenlenir. Claude API (`claude-opus-5-5`) kullanır; reddedilen isteklerde sunucu tarafı yedek model (`fallbacks: "default"`) açıktır.
+- **Video önerileri:** `public/js/catalog.js` içindeki hoca kataloğu. Oynatma listesi bilinen hocalar (Eyüp Boncuk, Kenan Kara, Özcan Aykın, Görkem Şahin, Dr. Biyoloji, Aker Kartal) için konunun tam videosuna, diğerleri için YouTube aramasına bağlanır; yapay zekâ bağlantı uydurmaz.
+- **Boş başlangıç:** Her yeni kullanıcı boş ajandayla başlar. İsterse tek tıkla hazır “YKS 2027 Sayısal Derece Programı”nı yükler.
+- **Canlı geri sayım:** TYT’ye (19 Haziran 2027, 10:15) gün, saat, dakika ve saniye olarak.
+- **Gündüz ve gece modu**, sağ üstte fotoğraflı profil menüsü, detaylı profil (okul, sınıf, alan, şehir, hedefler, çalışma düzeni).
 - **Üyelik:** Kayıt → e-postaya 6 haneli doğrulama kodu → kullanıcı adı + şifre ile giriş. Şifremi unuttum (e-posta kodu ile sıfırlama), şifre değiştirme.
 - **Program (201 gün):**
   - *Konu Kampı* (2 Ara – 28 Şub): Gönderdiğin 9 oynatma listesindeki 897 ders günlere dağıtıldı. TYT Fizik ve TYT Sosyal kitaptan.
@@ -36,6 +41,8 @@ Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyas
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Verileri Turso bulut veritabanında tutar (Render için gerekli). |
 | `BREVO_API_KEY`, `MAIL_FROM` | Doğrulama kodlarını Brevo ile e-postaya gönderir. Bulutta çalışan yöntem bu. |
 | `SMTP_*` | Gmail uygulama şifresiyle gönderim. Yalnızca kendi bilgisayarında çalışır; Render ve Railway SMTP portlarını engeller. |
+| `ANTHROPIC_API_KEY` | Ajanda AI sohbetini açar. console.anthropic.com’dan alınır, kullanım kadar ücretlidir. Yoksa sohbet balonu “henüz ayarlanmadı” der, site geri kalanıyla çalışır. |
+| `AI_MODEL`, `AI_DAILY_LIMIT` | İsteğe bağlı: model (varsayılan `claude-opus-5-5`) ve kullanıcı başına günlük mesaj sınırı (varsayılan 40). |
 | `COOKIE_SECURE=1`, `TRUST_PROXY=1` | HTTPS arkasında yayınlanınca (Render bunları `render.yaml` ile ayarlar). |
 
 ## İnternette yayınlama: Render (ücretsiz) + Turso + Brevo
@@ -43,8 +50,9 @@ Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyas
 1. **Turso:** turso.tech → hesap aç → yeni veritabanı (bölge: Frankfurt) → veritabanı sayfasından **URL** (`libsql://...`) ve **token** al.
 2. **Brevo:** brevo.com → hesap aç → *Senders* bölümünde gönderici e-posta adresini ekleyip doğrula → *SMTP & API → API Keys* bölümünden anahtar oluştur.
 3. **GitHub:** Bu klasörü özel (private) bir depoya gönder. `.env` ve `data/` gönderilmez.
-4. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şu dört değeri ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BREVO_API_KEY`, `MAIL_FROM` (ör. `YKS 2027 Ajandası <adresin@gmail.com>`; Brevo'da doğruladığın adres olmalı).
-5. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır.
+4. **Anthropic:** console.anthropic.com → hesap aç → kredi yükle → *API Keys* bölümünden anahtar oluştur (`sk-ant-` ile başlar).
+5. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şu beş değeri ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BREVO_API_KEY`, `MAIL_FROM` (ör. `YKS 2027 Ajandası <adresin@gmail.com>`; Brevo'da doğruladığın adres olmalı) ve `ANTHROPIC_API_KEY`.
+6. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır.
 
 Ücretsiz Render servisi 15 dakika kullanılmayınca uyur. Uykudan sonraki ilk açılış yaklaşık 1 dakika sürer, sonra normal hızda çalışır. Veriler Turso'da durduğu için uyku ya da yeniden yükleme veri kaybettirmez.
 

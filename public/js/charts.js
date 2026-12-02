@@ -61,5 +61,29 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sütun grafik">${g}</svg>`;
   }
 
-  window.YKSCharts = { line, bars };
+  // İlerleme halkası: pct 0..1
+  function ring({ pct, label, sub, size = 92, cls = '' }) {
+    const r = 38, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct || 0));
+    return `<svg class="ring ${cls}" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${esc(label || '')}">
+      <circle class="ring-bg" cx="50" cy="50" r="${r}"/>
+      <circle class="ring-fg" cx="50" cy="50" r="${r}" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>
+      <text class="ring-t" x="50" y="${sub ? 50 : 56}" text-anchor="middle">${esc(label)}</text>${sub ? `<text class="ring-s" x="50" y="66" text-anchor="middle">${esc(sub)}</text>` : ''}</svg>`;
+  }
+  // Halka dilim grafiği: segments [{label, value, cls}]
+  function donut({ segments, center, sub }) {
+    const total = segments.reduce((a, s) => a + s.value, 0);
+    if (!total) return '<div class="chart-empty">Bu aralıkta soru girilmedi.</div>';
+    const r = 40, c = 2 * Math.PI * r;
+    let off = 0, arcs = '';
+    for (const s of segments) {
+      if (!s.value) continue;
+      const len = c * s.value / total;
+      arcs += `<circle class="dn c-${s.cls}" cx="60" cy="60" r="${r}" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${esc(s.label)}: ${s.value}</title></circle>`;
+      off += len;
+    }
+    const legend = segments.filter(s => s.value).map(s => `<li class="c-${s.cls}"><i></i>${esc(s.label)}<b>${s.value}</b><em>%${Math.round(s.value / total * 100)}</em></li>`).join('');
+    return `<div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="Ders dağılımı">${arcs}<text class="ring-t" x="60" y="60" text-anchor="middle">${esc(center != null ? center : total)}</text><text class="ring-s" x="60" y="76" text-anchor="middle">${esc(sub || 'soru')}</text></svg><ul>${legend}</ul></div>`;
+  }
+
+  window.YKSCharts = { line, bars, ring, donut };
 })();
