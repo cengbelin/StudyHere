@@ -17,6 +17,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const APP_NAME = 'YKS 2027 Ajandası';
+// Canlı ortam: NODE_ENV=production ya da HTTPS çerezi açık. Canlıda doğrulama kodları hiçbir zaman loglara yazılmaz.
+const IS_PROD = process.env.NODE_ENV === 'production' || process.env.COOKIE_SECURE === '1';
 const SESSION_DAYS = 30;
 const CODE_MINUTES = 15;
 const RESEND_SECONDS = 60;
@@ -115,6 +117,12 @@ async function issueCode(user, purpose) {
     <p style="font-size:30px;font-weight:bold;letter-spacing:6px;margin:16px 0">${code}</p>
     <p>Kod ${CODE_MINUTES} dakika geçerlidir. Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.</p></div>`;
   if (!mailConfigured()) {
+    if (IS_PROD) {
+      // Canlıda kod asla konsola düşmez; e-posta yoksa işlem güvenli şekilde durur.
+      await q.delCode(user.id, purpose);
+      console.error('E-posta sağlayıcısı ayarlı değil: doğrulama kodu gönderilemedi.');
+      return { ok: false, error: 'E-posta gönderimi şu an kullanılamıyor. Biraz sonra tekrar dene.' };
+    }
     console.log(`[GELİŞTİRME] E-posta sağlayıcısı ayarlı değil. ${user.username} için ${what} kodu: ${code}`);
     return { ok: true, mailSent: false };
   }
@@ -250,6 +258,7 @@ const routes = {
       const existing = await q.getCode(user.id, 'verify');
       const stillValid = existing && existing.expires_at > now() && existing.attempts < 5;
       const r = stillValid ? { mailSent: mailConfigured() } : await issueCode(user, 'verify');
+      if (r.error) return send(res, 502, { error: r.error });
       return send(res, 200, { needVerify: true, username: user.username, emailMasked: maskEmail(user.email), mailSent: !!r.mailSent, wait: r.wait || 0, reused: !!stillValid });
     }
     await startSession(req, res, user);
@@ -265,6 +274,7 @@ const routes = {
 
   'POST /api/auth/forgot': async (req, res, body) => {
     if (limited('forgot:' + clientIp(req), 10, 3600e3)) return send(res, 429, { error: 'Çok fazla istek. Biraz sonra tekrar dene.' });
+    if (IS_PROD && !mailConfigured()) return send(res, 503, { error: 'E-posta gönderimi şu an kullanılamıyor. Biraz sonra tekrar dene.' });
     const user = await q.userByName(String(body.username || '').trim());
     let mailSent = false;
     if (user && user.verified) { const r = await issueCode(user, 'reset'); mailSent = !!r.mailSent; if (r.wait) return send(res, 429, { error: `Yeni kod için ${r.wait} sn bekle.` }); }
@@ -435,35 +445,30 @@ async function adminRoutes(req, res, pathname, query) {
 
   if (pathname === '/oauth/google/start') {
     if (!gmail.clientConfigured()) return adminPage(res, 400, '<h1>Google OAuth ayarlı değil</h1><p>GOOGLE_CLIENT_ID ve GOOGLE_CLIENT_SECRET eksik.</p>');
+    console.log(`[Gmail OAuth] Google izin ekranına yönlendiriliyor. Dönüş adresi (Google Cloud'dakiyle birebir aynı olmalı): ${redirectUri(req)}`);
     res.writeHead(302, { Location: gmail.authUrl(redirectUri(req)) });
     return res.end();
   }
   if (pathname === '/oauth/google/callback') {
-    const back = (k, v) => { res.writeHead(302, { Location: `/admin/eposta?${k}=${encodeURIComponent(v)}` }); res.end(); };
+    const back = (k, v) => { if (k === 'err') console.log('[Gmail OAuth] HATA: ' + v); res.writeHead(302, { Location: `/admin/eposta?${k}=${encodeURIComponent(v)}` }); res.end(); };
+    console.log('[Gmail OAuth] Google\'dan dönüş alındı.');
     if (query.get('error')) return back('err', 'Google izni verilmedi: ' + query.get('error'));
     if (!gmail.checkState(query.get('state') || '')) return back('err', 'Bağlantının süresi doldu ya da geçersiz. Tekrar dene.');
     try {
       const r = await gmail.exchangeCode(query.get('code') || '', redirectUri(req));
       await db.run('INSERT OR REPLACE INTO system (key, value, updated_at) VALUES (?, ?, ?)', 'gmail', JSON.stringify(r), now());
       gmail.setToken(r.refreshToken, r.email);
+      console.log('[Gmail OAuth] Bağlandı: ' + (r.email || 'hesap'));
       return back('ok', `Gmail bağlandı: ${r.email || 'hesap'}. Doğrulama kodları artık bu adresten gönderilecek.`);
     } catch (e) { return back('err', e.message); }
   }
-  if (req.method === 'POST' && (pathname === '/admin/eposta/test' || pathname === '/admin/eposta/disconnect')) {
+  if (req.method === 'POST' && pathname === '/admin/eposta/disconnect') {
     const f = await readForm(req);
-    const back = (k, v) => { res.writeHead(303, { Location: `/admin/eposta?${k}=${encodeURIComponent(v)}` }); res.end(); };
+    const back = (k, v) => { console.log(`[E-posta ayarları] ${k === 'err' ? 'HATA: ' : ''}${v}`); res.writeHead(303, { Location: `/admin/eposta?${k}=${encodeURIComponent(v)}` }); res.end(); };
     if (!useFormToken(f.t)) return back('err', 'Form süresi doldu, sayfayı yenileyip tekrar dene.');
-    if (pathname.endsWith('/disconnect')) {
-      await db.run('DELETE FROM system WHERE key = ?', 'gmail');
-      gmail.setToken(process.env.GMAIL_REFRESH_TOKEN || '', process.env.GMAIL_SENDER || '');
-      return back('ok', 'Gmail bağlantısı kaldırıldı.');
-    }
-    const to = String(f.to || '').trim();
-    if (!RE_MAIL.test(to)) return back('err', 'Geçerli bir e-posta adresi yaz.');
-    try {
-      await sendMail({ to, subject: `${APP_NAME} – test e-postası`, text: 'Bu bir test e-postasıdır. Doğrulama kodları bu yolla gönderilecek.', html: '<p>Bu bir test e-postasıdır. Doğrulama kodları bu yolla gönderilecek.</p>' });
-      return back('ok', `Test e-postası gönderildi: ${to}. Gelen kutusuna (ve spam klasörüne) bak.`);
-    } catch (e) { return back('err', 'Gönderilemedi: ' + e.message); }
+    await db.run('DELETE FROM system WHERE key = ?', 'gmail');
+    gmail.setToken(process.env.GMAIL_REFRESH_TOKEN || '', process.env.GMAIL_SENDER || '');
+    return back('ok', 'Gmail bağlantısı kaldırıldı.');
   }
   if (pathname === '/admin/eposta' && req.method === 'GET') {
     const p = provider();
@@ -484,8 +489,7 @@ async function adminRoutes(req, res, pathname, query) {
         <p class="muted">Google seni izin ekranına götürür; "e-posta gönder" iznini onayla. Uygulama doğrulanmamışsa "Gelişmiş → devam et" de.</p>
         <p><a class="btn" href="/oauth/google/start">Google ile bağlan</a></p>
         <p class="muted">Google Cloud'daki yönlendirme URI'si tam olarak şu olmalı: <code>${escH(redirectUri(req))}</code></p></div>`;
-      if (p === 'gmail') body += `<div class="card"><h2>Test e-postası</h2><form method="post" action="/admin/eposta/test"><input type="hidden" name="t" value="${newFormToken()}">
-        <input type="email" name="to" value="${escH(gmail.connectedEmail())}" required aria-label="Alıcı"> <button class="btn" type="submit">Gönder</button></form></div>
+      if (p === 'gmail') body += `<div class="card"><h2>Canlı siteye taşıma</h2><p class="muted">Bu bağlantı yalnızca bu bilgisayardaki veritabanında. Canlı sitede kullanmak için proje klasöründe <code>node scripts/gmail-token.js</code> komutunu çalıştır; çıkan iki değeri Render panelinde gizli ortam değişkeni olarak ekle.</p></div>
         <div class="card"><form method="post" action="/admin/eposta/disconnect"><input type="hidden" name="t" value="${newFormToken()}"><button class="btn alt" type="submit">Gmail bağlantısını kaldır</button></form></div>`;
     }
     return adminPage(res, 200, body);
@@ -522,6 +526,7 @@ openDb({ dataDir: DATA_DIR }).then(async d => {
     console.log(p === 'gmail' ? `E-posta: Gmail API (Google OAuth) ile ${gmail.connectedEmail() || 'bağlı hesaptan'} gönderilecek.`
       : p === 'brevo' ? 'E-posta: Brevo API ile gönderilecek.' : p === 'smtp' ? `E-posta: ${process.env.SMTP_HOST} (SMTP) ile gönderilecek.`
       : gmail.clientConfigured() ? `E-posta: Google OAuth hazır ama Gmail hesabı bağlı değil → http://localhost:${PORT}/admin/eposta`
+      : IS_PROD ? 'UYARI: E-posta sağlayıcısı ayarlı değil; kayıt ve şifre sıfırlama e-postaları gönderilemez (kodlar güvenlik için loglara yazılmaz).'
       : `E-posta sağlayıcısı ayarlı değil: doğrulama kodları bu konsola yazılacak. Kurulum: http://localhost:${PORT}/admin/eposta`);
     console.log(aiReady() ? `Yapay zekâ asistanı: açık (${ai.MODEL}).` : 'Yapay zekâ asistanı: kapalı (ANTHROPIC_API_KEY yok).');
   });

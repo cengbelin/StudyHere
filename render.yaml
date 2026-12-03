@@ -10,6 +10,8 @@ services:
     startCommand: node server.js
     healthCheckPath: /healthz
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: COOKIE_SECURE
         value: "1"
       - key: TRUST_PROXY
@@ -18,11 +20,15 @@ services:
         sync: false
       - key: TURSO_AUTH_TOKEN
         sync: false
+      # Gmail ile doğrulama e-postaları: değerleri yerelde `node scripts/gmail-token.js` verir.
+      # Yönetici sayfası (/admin/eposta) canlıda kapalıdır; ADMIN_USERNAMES eklenmedikçe açılmaz.
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
-      - key: ADMIN_USERNAMES
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: GMAIL_SENDER
         sync: false
       - key: MAIL_FROM
         value: "YKS 2027 Ajandası <noreply@example.com>"

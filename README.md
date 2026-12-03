@@ -40,7 +40,9 @@ Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyas
 |---|---|
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Verileri Turso bulut veritabanında tutar (Render için gerekli). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **Önerilen e-posta yöntemi.** Site sahibinin Gmail hesabı Google OAuth ile bağlanır (`/admin/eposta`); doğrulama kodları Gmail API ile o hesaptan gider. HTTPS kullandığı için Render'da da çalışır. |
-| `ADMIN_USERNAMES` | Canlı sitede `/admin/eposta` sayfasına girebilecek kullanıcı adları (virgülle). Yerelde (localhost) gerekmez. |
+| `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER` | Yerelde bağlanan Gmail hesabını canlıya taşır. Değerleri `node scripts/gmail-token.js` verir. Gizli tutulmalı. |
+| `NODE_ENV=production` | Canlı mod: doğrulama kodları hiçbir zaman loglara yazılmaz; e-posta ayarı yoksa kayıt güvenli bir hatayla durur. `render.yaml` bunu ayarlar. |
+| `ADMIN_USERNAMES` | İsteğe bağlı. Canlı sitede `/admin/eposta` sayfasını bu kullanıcı adlarına açar. Tanımlanmazsa sayfa canlıda tamamen kapalıdır (önerilen). |
 | `MAIL_FROM` | E-postalarda görünen gönderen adı, ör. `YKS 2027 Ajandası <adres@gmail.com>`. |
 | `BREVO_API_KEY` | Alternatif: Brevo ile gönderim. |
 | `SMTP_*` | Gmail uygulama şifresiyle gönderim. Yalnızca kendi bilgisayarında çalışır; Render ve Railway SMTP portlarını engeller. |
@@ -57,7 +59,7 @@ Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyas
    - `https://<render-adresin>.onrender.com/oauth/google/callback` (yayına alınca)
 4. Çıkan istemci kimliğini ve gizli anahtarı `.env` dosyasına `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` olarak yaz; sunucuyu yeniden başlat.
 5. `http://localhost:3000/admin/eposta` → **Google ile bağlan** → Gmail hesabını seç → "e-posta gönder" iznini onayla. Uygulama Google tarafından doğrulanmadığı için uyarı çıkarsa **Gelişmiş → (uygulama adı) sayfasına git** de.
-6. Aynı sayfadan **test e-postası** gönder. Artık her yeni üyenin kodu e-postasına gider.
+6. Yeni bir kullanıcıyla kayıt olup kodun e-postaya geldiğini kontrol et. Artık her yeni üyenin kodu e-postasına gider.
 
 Gmail kişisel hesaplarda günde yaklaşık 500 e-posta gönderebilir.
 
@@ -66,8 +68,10 @@ Gmail kişisel hesaplarda günde yaklaşık 500 e-posta gönderebilir.
 1. **Turso:** turso.tech → hesap aç → yeni veritabanı (bölge: Frankfurt) → veritabanı sayfasından **URL** (`libsql://...`) ve **token** al.
 2. **GitHub:** Bu klasörü özel (private) bir depoya gönder. `.env` ve `data/` gönderilmez.
 3. **Anthropic:** console.anthropic.com → hesap aç → kredi yükle → *API Keys* bölümünden anahtar oluştur (`sk-ant-` ile başlar).
-4. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şunları ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_USERNAMES` (kendi kullanıcı adın) ve `ANTHROPIC_API_KEY`.
-5. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır. Google Cloud'daki istemciye bu adresin `/oauth/google/callback` yolunu ekle, canlı sitede kendi hesabınla kaydol (Gmail henüz bağlı olmadığı için bu ilk doğrulama kodu Render panelindeki **Logs** bölümünde görünür), sonra `/admin/eposta` sayfasından Gmail'i bir kez daha bağla (canlı veritabanı ayrıdır).
+4. **Gmail değerleri:** Proje klasöründe `node scripts/gmail-token.js` çalıştır. Çıkan `GMAIL_REFRESH_TOKEN` ve `GMAIL_SENDER` değerlerini not et (gizli).
+5. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şunları ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER` ve `ANTHROPIC_API_KEY`.
+6. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır ve doğrulama kodları ilk andan itibaren e-postayla gider. Yönetici sayfası canlıda kapalı kalır.
+7. **Google uygulamasını yayınla:** Google Auth Platform → Branding'e sitenin adresini ve `/gizlilik.html` sayfasını yaz, Audience'tan **Publish app** de. Sonra yerelde Gmail'i bir kez daha bağla ve 4. adımdaki değerleri Render'da güncelle (test modundaki bağlantı 7 günde sona erer).
 
 Ücretsiz Render servisi 15 dakika kullanılmayınca uyur. Uykudan sonraki ilk açılış yaklaşık 1 dakika sürer, sonra normal hızda çalışır. Veriler Turso'da durduğu için uyku ya da yeniden yükleme veri kaybettirmez.
 
