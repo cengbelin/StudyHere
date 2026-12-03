@@ -1,5 +1,5 @@
 'use strict';
-// YKS 2027 Ajandası — sunucu. Bağımlılık yok: node:http + node:crypto + (yerel SQLite veya Turso) + (Brevo veya SMTP).
+// STUDYHERE — sunucu. Bağımlılık yok: node:http + node:crypto + (yerel SQLite veya Turso) + (Brevo veya SMTP).
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -16,13 +16,13 @@ const AI_DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 40;
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const APP_NAME = 'YKS 2027 Ajandası';
+const APP_NAME = 'STUDYHERE';
 // Canlı ortam: NODE_ENV=production ya da HTTPS çerezi açık. Canlıda doğrulama kodları hiçbir zaman loglara yazılmaz.
 const IS_PROD = process.env.NODE_ENV === 'production' || process.env.COOKIE_SECURE === '1';
 const SESSION_DAYS = 30;
 const CODE_MINUTES = 15;
 const RESEND_SECONDS = 60;
-const DATA_KEYS = new Set(['progress', 'profile', 'settings', 'exams', 'program']);
+const DATA_KEYS = new Set(['progress', 'profile', 'settings', 'exams', 'program', 'library']);
 const DEFAULT_EXAM_DATE = '2027-06-19';
 const todayTR = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Türkiye saati (UTC+3)
 const MAX_BODY = 3 * 1024 * 1024;
@@ -200,6 +200,12 @@ function maskEmail(e) {
   return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '*'.repeat(Math.min(6, u.length - 2))) + '@' + d;
 }
 
+// ---------- modüller: kaynaklar, STUDYHERE+, çalışma odası ----------
+const resources = require('./lib/resources');
+const modCtx = { getDb: () => db, send, limited, now, isAdmin: req => isAdmin(req), DATA_KEYS };
+const plusMod = require('./lib/plus')(modCtx);
+const roomsMod = require('./lib/rooms')(modCtx);
+
 // ---------- API ----------
 const routes = {
   'POST /api/auth/register': async (req, res, body) => {
@@ -305,7 +311,8 @@ const routes = {
     const data = {};
     for (const row of await q.getData(user.id)) { try { data[row.key] = JSON.parse(row.value); } catch (e) {} }
     delete data.chat; delete data.ai_usage;
-    send(res, 200, { user: publicUser(user), data, mailConfigured: mailConfigured(), aiConfigured: aiReady(), isAdmin: await isAdmin(req) });
+    delete data.coach_touch;
+    send(res, 200, Object.assign({ user: publicUser(user), data, mailConfigured: mailConfigured(), aiConfigured: aiReady(), isAdmin: await isAdmin(req) }, await plusMod.meExtras(user, req)));
   },
 
   'GET /api/ai/history': async (req, res, body, user) => {
@@ -322,6 +329,7 @@ const routes = {
 
   'POST /api/ai/chat': async (req, res, body, user) => {
     if (!aiReady()) return send(res, 503, { error: 'Yapay zekâ asistanı henüz ayarlanmadı. Site yöneticisi ANTHROPIC_API_KEY değişkenini eklemeli.' });
+    if (!(await plusMod.aiAllowed(user, req))) return send(res, 403, { error: 'Programını yapay zekânın kurup takip etmesi STUDYHERE+ Yapay Zekâ paketinde.' });
     const message = String(body.message || '').trim().slice(0, 2000);
     if (!message) return send(res, 400, { error: 'Mesaj boş.' });
     if (limited('ai:' + user.id, 6, 60e3)) return send(res, 429, { error: 'Biraz yavaş: dakikada en fazla 6 mesaj.' });
@@ -346,6 +354,24 @@ const routes = {
     send(res, 200, { reply: out.reply, changed: out.changed, program: out.program, settings: out.settings, left: Math.max(0, AI_DAILY_LIMIT - used - 1) });
   },
 
+  // Kitaplığım: kitap adından kapak ve bilgi bulma (Google Books + yapay zekâ web araması)
+  'POST /api/books/lookup': async (req, res, body, user) => {
+    const title = String(body.title || '').trim();
+    if (title.length < 2 || title.length > 160) return send(res, 400, { error: 'Kitabın adını yaz.' });
+    if (limited('bookmin:' + user.id, 4, 60e3) || limited('bookday:' + user.id, 25, 864e5)) return send(res, 429, { error: 'Çok fazla kapak araması yaptın. Biraz sonra tekrar dene ya da kapağı kendin yükle.' });
+    try { send(res, 200, await resources.lookupBook({ title, publisher: body.publisher, subject: body.subject, level: body.level })); }
+    catch (e) { console.error('Kitap araması:', e.message); send(res, 502, { error: 'Kitap aranırken sorun çıktı. Kapağı kendin yükleyebilirsin.' }); }
+  },
+  // Videolarım: YouTube video / oynatma listesi analizi
+  'POST /api/videos/analyze': async (req, res, body, user) => {
+    if (limited('vidmin:' + user.id, 4, 60e3) || limited('vidday:' + user.id, 30, 864e5)) return send(res, 429, { error: 'Çok fazla analiz isteği. Biraz sonra tekrar dene.' });
+    try {
+      const r = await resources.analyzeVideos(String(body.url || '').slice(0, 500), await q.getJson(user.id, 'profile'));
+      if (r.error) return send(res, 400, r);
+      send(res, 200, r);
+    } catch (e) { console.error('Video analizi:', e.message); send(res, 502, { error: 'YouTube bağlantısı okunamadı: ' + e.message }); }
+  },
+
   'PATCH /api/me': async (req, res, body, user) => {
     const f = cleanName(body.firstName), l = cleanName(body.lastName);
     if (!f || !l) return send(res, 400, { error: 'Ad ve soyad boş olamaz.' });
@@ -353,8 +379,10 @@ const routes = {
     send(res, 200, { ok: true, user: publicUser(await q.userById(user.id)) });
   },
 };
+Object.assign(routes, plusMod.routes, roomsMod.routes);
+const dynRoutes = [...plusMod.dyn, ...roomsMod.dyn];
 
-async function api(req, res, pathname) {
+async function api(req, res, pathname, query) {
   // CSRF koruması: durum değiştiren isteklerde özel başlık ve aynı köken
   if (req.method !== 'GET') {
     if (req.headers['x-requested-with'] !== 'yks-ajanda') return send(res, 403, { error: 'Geçersiz istek.' });
@@ -374,12 +402,13 @@ async function api(req, res, pathname) {
       await q.putData(user.id, dataMatch[1], JSON.stringify(body.value ?? null), now());
       return send(res, 200, { ok: true, savedAt: now() });
     }
-    const handler = routes[req.method + ' ' + pathname];
+    let handler = routes[req.method + ' ' + pathname], params = null;
+    if (!handler) for (const [m, re, h] of dynRoutes) { if (m === req.method && (params = pathname.match(re))) { handler = h; break; } }
     if (!handler) return send(res, 404, { error: 'Bulunamadı.' });
     const needsAuth = !pathname.startsWith('/api/auth/') || pathname === '/api/auth/password';
     const user = needsAuth ? await currentUser(req) : null;
     if (needsAuth && !user) return send(res, 401, { error: 'Oturum gerekli.' });
-    await handler(req, res, body, user);
+    await handler(req, res, body, user, params, query);
   } catch (e) {
     console.error(e);
     if (!res.headersSent) send(res, 500, { error: 'Sunucu hatası. Biraz sonra tekrar dene.' });
@@ -432,11 +461,11 @@ function readForm(req) {
 function adminPage(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>E-posta ayarları · ${APP_NAME}</title>
-<style>body{margin:0;font:15px/1.55 system-ui,Segoe UI,sans-serif;background:#f6f5ff;color:#17142b}main{max-width:720px;margin:0 auto;padding:32px 18px}h1{font-size:28px;margin:0 0 6px}
-.card{background:#fff;border:1px solid #e4e0f5;border-radius:16px;padding:18px 20px;margin:16px 0}.ok{color:#0b8a5e}.err{color:#c62f42}.muted{color:#625d7c;font-size:14px}
-code{background:#f3f1fe;padding:2px 6px;border-radius:6px;word-break:break-all}.btn{display:inline-block;background:linear-gradient(135deg,#5b3df5,#a23cf0 52%,#ff5c8a);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:600;text-decoration:none;cursor:pointer;font-size:14px}
-.btn.alt{background:#fff;color:#c62f42;border:1px solid #e4e0f5}input{border:1px solid #e4e0f5;border-radius:10px;padding:9px 11px;font:inherit;min-width:240px}ol li{margin:6px 0}a{color:#5b3df5}</style></head>
-<body><main><p><a href="/">← Ajandaya dön</a></p>${body}</main></body></html>`);
+<style>body{margin:0;font:15px/1.55 system-ui,Segoe UI,sans-serif;background:#f7f9ff;color:#141a2b}main{max-width:720px;margin:0 auto;padding:32px 18px}h1{font-size:28px;margin:0 0 6px}
+.card{background:#fff;border:1px solid #dfe6f5;border-radius:16px;padding:18px 20px;margin:16px 0}.ok{color:#0b8a5e}.err{color:#c62f42}.muted{color:#5b6680;font-size:14px}
+code{background:#eef4ff;padding:2px 6px;border-radius:6px;word-break:break-all}.btn{display:inline-block;background:linear-gradient(135deg,#2b7fff,#ff3d8b);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:600;text-decoration:none;cursor:pointer;font-size:14px}
+.btn.alt{background:#fff;color:#c62f42;border:1px solid #dfe6f5}input{border:1px solid #dfe6f5;border-radius:10px;padding:9px 11px;font:inherit;min-width:240px}ol li{margin:6px 0}a{color:#2b7fff}</style></head>
+<body><main><p><a href="/">← STUDYHERE'e dön</a></p>${body}</main></body></html>`);
 }
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -502,10 +531,10 @@ const server = http.createServer((req, res) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Frame-Options', 'DENY');
   if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; media-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
   const { pathname, searchParams } = new URL(req.url, 'http://x');
   if (pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
-  if (pathname.startsWith('/api/')) return void api(req, res, pathname);
+  if (pathname.startsWith('/api/')) return void api(req, res, pathname, searchParams);
   if (pathname.startsWith('/admin/eposta') || pathname.startsWith('/oauth/google/')) {
     return void adminRoutes(req, res, pathname, searchParams).catch(e => { console.error(e); if (!res.headersSent) adminPage(res, 500, '<h1>Sunucu hatası</h1>'); });
   }

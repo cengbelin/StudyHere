@@ -1,4 +1,4 @@
-/* YKS 2027 Ajandası — arayüz */
+/* STUDYHERE — arayüz çekirdeği. Ek sayfalar (kaynaklar, odak, oda, plus) window.SH ile kaydolur. */
 (function () {
   'use strict';
   const Y = window.YKS, CH = window.YKSCharts, CAT = window.YKS_CATALOG, dt = Y.date;
@@ -26,10 +26,27 @@
     heart: '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    lib: '<svg viewBox="0 0 24 24"><path d="M3 4h4v16H3zM9 4h4v16H9z"/><path d="m15 5 3.8-1 3.7 15-3.8 1z"/></svg>',
+    video: '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>',
+    timer: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>',
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8"/></svg>',
+    crown: '<svg viewBox="0 0 24 24"><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>',
+    paper: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
   };
-  const BOT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="18" width="40" height="32" rx="12" fill="#fff"/><rect x="29" y="8" width="6" height="10" rx="3" fill="#fff"/><circle cx="32" cy="8" r="4" fill="#ffd166"/><circle cx="24" cy="33" r="5" fill="#5b3df5"/><circle cx="40" cy="33" r="5" fill="#5b3df5"/><circle cx="25.5" cy="31.5" r="1.6" fill="#fff"/><circle cx="41.5" cy="31.5" r="1.6" fill="#fff"/><path d="M25 42c4 3 10 3 14 0" stroke="#ff5c8a" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="6" y="28" width="6" height="12" rx="3" fill="#fff"/><rect x="52" y="28" width="6" height="12" rx="3" fill="#fff"/></svg>';
+  const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.9 0-7 3-7 6.8C5 14.5 12 21.5 12 21.5s7-7 7-12.2c0-3.8-3.1-6.8-7-6.8z" fill="#fff"/><circle cx="12" cy="9.3" r="2.9" fill="#ff3d8b"/></svg>';
+  const LOGO = '<span class="logo-mark">' + PIN_SVG + '</span><span><span class="w1">STUDY</span><span class="w2">HERE</span></span>';
+  const THEMES = [['beyaz', 'Beyaz kağıt'], ['saman', 'Saman kağıdı'], ['siyah', 'Siyah kağıt']];
+  const ROLE_LABEL = { student: 'Öğrenci', counselor: 'Uzman danışman', mentor: 'Derece öğrencisi', admin: 'Yönetici' };
+  const VIEWS = {}, profileCards = [];
+  const BOT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="18" width="40" height="32" rx="12" fill="#fff"/><rect x="29" y="8" width="6" height="10" rx="3" fill="#fff"/><circle cx="32" cy="8" r="4" fill="#ffd166"/><circle cx="24" cy="33" r="5" fill="#2b7fff"/><circle cx="40" cy="33" r="5" fill="#2b7fff"/><circle cx="25.5" cy="31.5" r="1.6" fill="#fff"/><circle cx="41.5" cy="31.5" r="1.6" fill="#fff"/><path d="M25 42c4 3 10 3 14 0" stroke="#ff3d8b" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="6" y="28" width="6" height="12" rx="3" fill="#fff"/><rect x="52" y="28" width="6" height="12" rx="3" fill="#fff"/></svg>';
 
-  const S = { user: null, progress: null, profile: null, settings: null, exams: null, program: null, plan: null, today: dt.todayISO(), mailConfigured: false, aiConfigured: false, auth: {}, view: null, chat: { open: false, loaded: false, busy: false, msgs: [], left: null } };
+  const S = { user: null, progress: null, profile: null, settings: null, exams: null, program: null, library: null, plan: null, today: dt.todayISO(), mailConfigured: false, aiConfigured: false, aiAllowed: false, role: 'student', sub: null, coach: null, remote: null, own: null, layoutEdit: null, auth: {}, view: null, chat: { open: false, loaded: false, busy: false, msgs: [], left: null } };
+  const normLibrary = l => ({ books: Array.isArray(l && l.books) ? l.books : [], videos: Array.isArray(l && l.videos) ? l.videos : [] });
+  const dataUrl = key => (S.remote ? '/api/coach/students/' + encodeURIComponent(S.remote.id) + '/data/' : '/api/data/') + key;
 
   // ---------- sunucu ----------
   async function api(method, url, body) {
@@ -43,13 +60,13 @@
   function save(key) { pending.add(key); clearTimeout(timers[key]); setSave('Kaydediliyor…'); timers[key] = setTimeout(() => push(key), 700); }
   async function push(key) {
     pending.delete(key);
-    try { await api('PUT', '/api/data/' + key, { value: S[key] }); if (!pending.size) setSave('Kaydedildi'); }
+    try { await api('PUT', dataUrl(key), { value: S[key] }); if (!pending.size) setSave('Kaydedildi'); }
     catch (e) { setSave('Kaydedilemedi', true); if (e.status === 401) { toast('Oturum sona erdi, tekrar giriş yap.'); setTimeout(() => location.reload(), 1500); } }
   }
   function flushAll() {
     for (const key of [...pending]) {
       clearTimeout(timers[key]); pending.delete(key);
-      try { fetch('/api/data/' + key, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'yks-ajanda' }, body: JSON.stringify({ value: S[key] }) }); } catch (e) {}
+      try { fetch(dataUrl(key), { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'yks-ajanda' }, body: JSON.stringify({ value: S[key] }) }); } catch (e) {}
     }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
@@ -72,8 +89,15 @@
   }
   function onLogin(me) {
     S.user = me.user; S.mailConfigured = me.mailConfigured; S.aiConfigured = !!me.aiConfigured; S.isAdmin = !!me.isAdmin;
-    const d = me.data || {};
+    S.aiAllowed = !!me.aiAllowed; S.role = me.role || 'student'; S.sub = me.sub || null; S.coach = me.coach || null; S.coachTouch = me.coachTouch || null; S.coachInfo = me.coachInfo || null;
+    S.remote = null; S.own = null;
+    applyData(me.data || {}, false);
+    renderShell();
+    route(true);
+  }
+  function applyData(d, remote) {
     S.progress = Y.normalizeProgress(d.progress);
+    S.library = normLibrary(d.library);
     S.profile = Object.assign(defaultProfile(), d.profile || {});
     S.profile.targetNets = Object.assign(defaultProfile().targetNets, S.profile.targetNets || {});
     S.settings = Object.assign({}, Y.DEFAULTS, d.settings || {});
@@ -85,14 +109,29 @@
       save('program');
     }
     if (!d.settings) save('settings');
-    rebuild(true);
-    renderShell();
-    route(true);
+    rebuild(true, remote);
   }
-  function rebuild(silent) {
-    S.plan = Y.buildPlan(S.program, S.settings, S.profile, S.today);
+  // Koç (danışman / derece öğrencisi) öğrencisinin hesabını açar: tüm sayfalar öğrencinin verisiyle çalışır, kayıtlar öğrenciye gider.
+  function enterRemote(student, data) {
+    flushAll();
+    if (!S.remote) S.own = { user: S.user, progress: S.progress, profile: S.profile, settings: S.settings, exams: S.exams, program: S.program, library: S.library };
+    S.remote = { id: student.id, name: student.firstName + ' ' + student.lastName, username: student.username };
+    S.user = Object.assign({}, student);
+    applyData(data || {}, true);
+    S.chat.open = false;
+    renderShell(); location.hash = '#bugun'; route(true);
+    toast(S.remote.name + ' adlı öğrencinin programını açtın.');
+  }
+  function exitRemote() {
+    if (!S.remote) return;
+    flushAll();
+    Object.assign(S, S.own); S.remote = null; S.own = null;
+    rebuild(true); renderShell(); location.hash = '#ogrencilerim'; route(true);
+  }
+  function rebuild(silent, quiet) {
+    S.plan = Y.buildPlan(S.program, S.settings, S.profile, S.today, S.library);
     const moved = Y.processCarry(S.plan, S.progress, S.today);
-    if (moved) { save('progress'); toast(`${moved} tamamlanmamış görev sonraki günlere dağıtıldı.`); }
+    if (moved) { save('progress'); if (!quiet) toast(`${moved} tamamlanmamış görev sonraki günlere dağıtıldı.`); }
     else if (!silent) { /* sessiz yeniden oluşturma */ }
   }
   setInterval(() => {
@@ -125,49 +164,97 @@
     });
   }
   setInterval(tick, 1000);
+  const fmtLong = d => dt.fmtDate(d) + ' ' + Y.WD[dt.dow(d)];
+  const examLines = () => `<div class="exams"><span><i></i>TYT: ${fmtLong(S.plan.exam)}, 10:15</span><span class="ayt"><i></i>AYT: ${fmtLong(S.plan.ayt)}, 10:15</span></div>`;
   const cdBoxes = () => `<div class="cd-boxes" aria-live="off"><div><b data-cd="d">–</b><small>gün</small></div><div><b data-cd="h">–</b><small>saat</small></div><div><b data-cd="m">–</b><small>dakika</small></div><div><b data-cd="s">–</b><small>saniye</small></div></div>`;
 
   // ---------- kabuk ----------
   function renderShell() {
-    const theme = document.documentElement.getAttribute('data-theme');
+    const theme = document.documentElement.getAttribute('data-theme') || 'beyaz';
+    const isCoach = S.role === 'counselor' || S.role === 'mentor';
+    const themeName = (THEMES.find(x => x[0] === theme) || THEMES[0])[1];
+    const showFab = !S.remote;
     root.innerHTML = `
+      ${S.remote ? `<div class="remote-bar" role="status">${ICON.users}<span><b>${esc(S.remote.name)}</b> (@${esc(S.remote.username)}) öğrencisinin hesabındasın. Yaptığın değişiklikler öğrencinin programına kaydedilir.</span><button class="btn sm" type="button" data-act="remote-exit">Kendi hesabıma dön</button></div>` : ''}
       <header class="top"><div class="top-in">
-        <a class="logo" href="#bugun"><span class="logo-mark">27</span><span>YKS <span class="grad-text">Ajanda</span></span></a>
+        <a class="logo" href="#bugun" aria-label="STUDYHERE ana sayfa">${LOGO}</a>
         <nav class="nav" aria-label="Ana menü">
           <a href="#bugun" data-nav="bugun">Bugün</a><a href="#hafta" data-nav="hafta">Haftalık</a><a href="#ay" data-nav="ay">Aylık</a>
-          <a href="#tyt" data-nav="tyt">TYT Denemeleri</a><a href="#ayt" data-nav="ayt">AYT Denemeleri</a>
+          <a href="#tyt" data-nav="deneme">Denemeler</a><a href="#kaynaklar" data-nav="kaynaklar">Kaynaklarım</a><a href="#odak" data-nav="odak">Odak</a>
+          ${S.remote ? '' : '<a href="#oda" data-nav="oda">Çalışma Odası</a><a href="#plus" data-nav="plus" class="nav-plus">STUDYHERE<b>+</b></a>'}
+          ${isCoach && !S.remote ? '<a href="#ogrencilerim" data-nav="ogrencilerim">Öğrencilerim</a>' : ''}
+          ${S.isAdmin && !S.remote ? '<a href="#yonetim" data-nav="yonetim">Yönetim</a>' : ''}
         </nav>
         <div class="top-r">
           <span class="cd-pill" title="TYT’ye kalan süre"><b data-cd="d">–</b><span>g</span><b data-cd="h">–</b><span>s</span><b data-cd="m">–</b><span>d</span><span class="cd-s"><b data-cd="s">–</b><span>sn</span></span></span>
-          <button class="icon-btn" type="button" data-act="theme" aria-label="${theme === 'dark' ? 'Gündüz moduna geç' : 'Gece moduna geç'}" title="${theme === 'dark' ? 'Gündüz modu' : 'Gece modu'}">${theme === 'dark' ? ICON.sun : ICON.moon}</button>
+          <a class="focus-pill" id="focusPill" href="#odak" hidden></a>
+          <button class="icon-btn paper-btn" type="button" data-act="theme-next" aria-label="Kağıt: ${themeName}. Değiştir" title="Kağıt: ${themeName} (değiştir)"><span class="sw sw-${theme}"></span></button>
           <button class="avatar" type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Profil menüsü">${S.profile.avatar ? `<img src="${esc(S.profile.avatar)}" alt="">` : esc(initials())}</button>
           <div class="menu" id="userMenu" hidden>
-            <div class="who"><b>${esc(S.user.firstName + ' ' + S.user.lastName)}</b><span>@${esc(S.user.username)}</span></div>
+            <div class="who"><b>${esc(S.user.firstName + ' ' + S.user.lastName)}</b><span>@${esc(S.user.username)}${S.remote ? ' · öğrenci hesabı' : ' · ' + esc(ROLE_LABEL[S.role] || 'Öğrenci')}</span></div>
             <a href="#profil" data-act="menu-close">${ICON.user} Profilim</a>
+            ${isCoach && !S.remote ? `<a href="#ogrencilerim" data-act="menu-close">${ICON.users} Öğrencilerim</a><a href="#koc/${esc(S.user.username)}" data-act="menu-close">${ICON.crown} Koç profilim</a>` : ''}
+            <a href="#kaynaklar" data-act="menu-close">${ICON.lib} Kaynaklarım</a>
+            <a href="#odak" data-act="menu-close">${ICON.timer} Odak zamanlayıcısı</a>
+            ${S.remote ? '' : `<a href="#plus" data-act="menu-close">${ICON.crown} STUDYHERE+${S.sub ? ' · aktif' : ''}</a>`}
             <a href="#profil/ayarlar" data-act="menu-close">${ICON.gear} Program ayarları</a>
-            ${S.isAdmin ? `<a href="/admin/eposta">${ICON.send} E-posta ayarları (yönetici)</a>` : ''}
-            <button type="button" data-act="theme">${theme === 'dark' ? ICON.sun + ' Gündüz modu' : ICON.moon + ' Gece modu'}</button>
-            <button type="button" data-act="logout">${ICON.out} Çıkış yap</button>
+            ${S.isAdmin && !S.remote ? `<a href="#yonetim" data-act="menu-close">${ICON.shield} Yönetim paneli</a><a href="/admin/eposta">${ICON.send} E-posta ayarları</a>` : ''}
+            <div class="menu-sec">Kağıt</div>
+            <div class="themes">${THEMES.map(([k, n]) => `<button type="button" data-theme-set="${k}" aria-pressed="${theme === k}"><span class="sw sw-${k}"></span>${n}</button>`).join('')}</div>
+            ${S.remote ? `<button type="button" data-act="remote-exit">${ICON.out} Kendi hesabıma dön</button>` : `<button type="button" data-act="logout">${ICON.out} Çıkış yap</button>`}
           </div>
           <span class="save" id="saveState" aria-live="polite"></span>
         </div>
       </div></header>
       <main class="wrap" id="view"></main>
-      <button class="bot-fab" type="button" data-act="chat" aria-label="Yapay zekâ asistanını aç">${BOT_SVG}<span class="dot"></span>${S.program && Y.normProgram(S.program, S.today).tracks.length === 0 && !S.program.template.enabled ? '<span class="tip">Programını birlikte kuralım!</span>' : ''}</button>
-      <section class="bot-panel" id="botPanel" hidden aria-label="Ajanda AI sohbeti"></section>`;
+      ${showFab ? `<button class="bot-fab" type="button" data-act="chat" aria-label="STUDYHERE AI asistanını aç">${BOT_SVG}<span class="dot"></span>${S.plan && S.plan.empty ? '<span class="tip">Programını birlikte kuralım!</span>' : ''}</button>
+      <section class="bot-panel" id="botPanel" hidden aria-label="STUDYHERE AI sohbeti"></section>` : ''}`;
     tick();
-    if (S.chat.open) renderChat();
+    if (S.chat.open && showFab) renderChat();
+    if (window.SH && SH.onShell) SH.onShell.forEach(fn => { try { fn(); } catch (e) {} });
+    navFade();
   }
+  // Menü sığmadığında kenarları soldur, fare tekerleğiyle yatay kaydır, açık sayfayı görünür tut
+  function navFade() {
+    const n = document.querySelector('.nav');
+    if (!n) return;
+    const upd = () => {
+      const max = n.scrollWidth - n.clientWidth;
+      n.classList.toggle('fade-r', max > 2 && n.scrollLeft < max - 2);
+      n.classList.toggle('fade-l', max > 2 && n.scrollLeft > 2);
+    };
+    n.addEventListener('scroll', upd, { passive: true });
+    n.addEventListener('wheel', e => {
+      if (n.scrollWidth <= n.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault(); n.scrollLeft += e.deltaY;
+    }, { passive: false });
+    navShow();
+    upd();
+  }
+  function navShow() {
+    const n = document.querySelector('.nav'), cur = n && n.querySelector('[aria-current="page"]');
+    if (!cur) return;
+    const l = cur.offsetLeft - n.offsetLeft, r = l + cur.offsetWidth;
+    if (l < n.scrollLeft) n.scrollLeft = l - 24;
+    else if (r > n.scrollLeft + n.clientWidth) n.scrollLeft = r - n.clientWidth + 24;
+  }
+  addEventListener('resize', () => { const n = document.querySelector('.nav'); if (n) n.dispatchEvent(new Event('scroll')); });
+  let prevView = null;
   function route(scrollTop) {
     const [p, a, b] = location.hash.replace(/^#/, '').split('/');
     let nav = 'bugun';
     if (p === 'gun' && /^\d{4}-\d{2}-\d{2}$/.test(a || '')) S.view = { name: 'day', date: a };
     else if (p === 'hafta') { nav = 'hafta'; S.view = { name: 'week', date: a }; }
     else if (p === 'ay') { nav = 'ay'; S.view = { name: 'month', ym: a }; }
-    else if (p === 'tyt' || p === 'ayt') { nav = p; S.view = { name: 'exams', type: p, newDate: a === 'yeni' ? b : null, editId: a === 'duzenle' ? b : null }; }
+    else if (p === 'tyt' || p === 'ayt') { nav = 'deneme'; S.view = { name: 'exams', type: p, newDate: a === 'yeni' ? b : null, editId: a === 'duzenle' ? b : null }; }
     else if (p === 'profil') { nav = ''; S.view = { name: 'profile', section: a }; }
+    else if (VIEWS[p]) { nav = VIEWS[p].nav || p; S.view = { name: p, a, b }; }
     else S.view = { name: 'day', date: S.today };
+    if (prevView && prevView !== S.view.name && VIEWS[prevView] && VIEWS[prevView].unmount) { try { VIEWS[prevView].unmount(); } catch (e) {} }
+    prevView = S.view.name;
+    if (S.view.name !== 'day') S.layoutEdit = null;
     document.querySelectorAll('[data-nav]').forEach(x => { if (x.dataset.nav === nav) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    navShow();
     const um = document.getElementById('userMenu'); if (um) um.hidden = true;
     renderView();
     if (S.view.name === 'profile' && S.view.section === 'ayarlar') { const el = document.getElementById('ayarlar'); if (el) el.scrollIntoView({ block: 'start' }); }
@@ -181,12 +268,13 @@
     else if (v.name === 'month') el.innerHTML = viewMonth(v.ym);
     else if (v.name === 'exams') el.innerHTML = viewExams(v.type, v.newDate, v.editId);
     else if (v.name === 'profile') el.innerHTML = viewProfile();
+    else if (VIEWS[v.name]) { el.innerHTML = VIEWS[v.name].render(v); if (VIEWS[v.name].mount) VIEWS[v.name].mount(el, v); }
     if (v.name === 'exams') {
       const f = el.querySelector('form[data-form="exam"]');
       if (f) { updateExamNets(f); if (v.newDate || v.editId) f.closest('.card').scrollIntoView({ block: 'start' }); }
     }
     tick();
-    document.title = ({ day: 'Günlük', week: 'Haftalık', month: 'Aylık', exams: v.type === 'tyt' ? 'TYT Denemeleri' : 'AYT Denemeleri', profile: 'Profilim' }[v.name]) + ' · YKS 2027 Ajandası';
+    document.title = (({ day: 'Günlük', week: 'Haftalık', month: 'Aylık', exams: v.type === 'tyt' ? 'TYT Denemeleri' : 'AYT Denemeleri', profile: 'Profilim' }[v.name]) || (VIEWS[v.name] && VIEWS[v.name].title) || '') + ' · STUDYHERE';
   }
   function rerender() { const y = window.scrollY; renderView(); window.scrollTo(0, y); }
   window.addEventListener('hashchange', () => { if (S.plan) route(true); });
@@ -194,7 +282,7 @@
   // ---------- ortak hesaplar ----------
   const topicName = t => t.split(' – ')[0].replace(/\s+\d+$/, '').replace(/\s*\(kitaptan\)$/, '').replace(/\s*\(\d+\/\d+\)$/, '');
   function quoteFor(d) {
-    const list = Y.QUOTES.concat(S.profile.quotes || []);
+    const list = Y.QUOTES;
     return list[Math.abs(dt.diffDays('2026-01-01', d)) % list.length];
   }
   function bySubject(days) {
@@ -219,6 +307,35 @@
     return Object.entries(groups).map(([cls, set]) => ({ cls, names: [...set] }));
   }
 
+  // Bir bloğun çalışılan konuları (haftalık görünüm için)
+  const stripBook = t => String(t || '').split(' — ')[0].replace(/ soruları$/, '');
+  function blockTopics(b, full) {
+    const out = [], add = n => { n = (n || '').trim(); if (n && !out.includes(n)) out.push(n); };
+    const short = x => full ? x : Y.topicShort(x);
+    if (b.tasks.some(t => t.kind === 'deneme')) { add(b.title); return out; }
+    if (b.topic && b.key && !b.key.startsWith('ex-') && (b.own || b.tasks.some(t => t.kind === 'task' && /^k:/.test(t.key)))) b.topic.split(' · ').forEach(x => add(short(x)));
+    for (const t of b.tasks) if ((t.kind === 'video' || t.kind === 'book') && !t.opt) add(short(t.title));
+    if (!out.length) for (const t of b.tasks) if (t.kind === 'soru' || t.kind === 'task') add(stripBook(t.title).replace(/^Konu tekrarı: /, ''));
+    return out;
+  }
+  const subjLabelOf = (b, t) => t && t.subj && Y.SUBJ[t.subj] && (t.kind === 'video' || t.kind === 'book') ? Y.SUBJ[t.subj].name : b.title;
+  function weekTopicList(days) {
+    const groups = new Map();
+    const add = (label, cls, name, d) => {
+      if (!groups.has(label)) groups.set(label, { cls, items: new Map() });
+      const g = groups.get(label).items;
+      if (!g.has(name)) g.set(name, new Set());
+      g.get(name).add(Y.WD3[dt.dow(d)]);
+    };
+    for (const day of days) for (const b of day.blocks) {
+      if (b.brk || !b.tasks || !b.tasks.length || b.tasks.every(t => t.kind === 'deneme') || b.key === 'end' || b.key === 'rut' || b.weekTopics) continue;
+      const vids = b.tasks.filter(t => (t.kind === 'video' || t.kind === 'book') && !t.opt && !S.progress.hidden[t.key]);
+      if (vids.length) for (const t of vids) add(subjLabelOf(b, t), (Y.SUBJ[t.subj] || {}).cls || b.cls, Y.topicShort(t.title), day.date);
+      else for (const n of blockTopics(b, true)) add(b.title, b.cls, n, day.date);
+    }
+    return [...groups.entries()].map(([label, g]) => ({ label, cls: g.cls, items: [...g.items.entries()].map(([n, ds]) => ({ n, days: [...ds] })) }));
+  }
+
   // ---------- GÜNLÜK ----------
   function taskRow(t, d) {
     const st = S.progress;
@@ -226,7 +343,7 @@
     const movedTo = st.carried[t.key];
     const away = movedTo && movedTo !== 'yok' && !done;
     const cls = [done ? 'done' : '', t.kind === 'soru' ? 'soru' : '', away ? 'away' : ''].join(' ');
-    let title = t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : `<span>${t.kind === 'book' ? '<span class="badge">KİTAP</span>' : ''}${esc(t.title)}</span>`;
+    let title = t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener"${ytParse(t.url) ? ` data-play="${esc(t.key)}"` : ''}>${esc(t.title)}</a>` : `<span>${t.kind === 'book' ? '<span class="badge">KİTAP</span>' : ''}${esc(t.title)}</span>`;
     if (away) title += `<span class="moved">→ ${dt.fmtShort(movedTo)} gününe taşındı</span>`;
     let sub = t.sub ? esc(t.sub) : '';
     if (t.from) sub = `${dt.fmtShort(t.from)} gününden devretti${sub ? ' · ' + sub : ''}`;
@@ -262,18 +379,18 @@
     if (opt.length) h += `<details class="opt"><summary>Ek videolar (isteğe bağlı) · ${opt.length} video · ${fmtMin(opt.reduce((a, t) => a + t.min, 0))}</summary><ul class="tasks">${opt.map(t => taskRow(t, day.date)).join('')}</ul></details>`;
     return row(b.time, h + '</div>');
   }
-  const EMPTY_SVG = `<svg viewBox="0 0 220 180" aria-hidden="true"><defs><linearGradient id="eg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#5b3df5"/><stop offset=".55" stop-color="#a23cf0"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient></defs>
-    <rect x="18" y="26" width="140" height="130" rx="18" fill="url(#eg)" opacity=".16"/><rect x="18" y="26" width="140" height="34" rx="18" fill="url(#eg)"/><rect x="44" y="14" width="10" height="26" rx="5" fill="#5b3df5"/><rect x="122" y="14" width="10" height="26" rx="5" fill="#5b3df5"/>
+  const EMPTY_SVG = `<svg viewBox="0 0 220 180" aria-hidden="true"><defs><linearGradient id="eg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2b7fff"/><stop offset=".55" stop-color="#5aa2ff"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient></defs>
+    <rect x="18" y="26" width="140" height="130" rx="18" fill="url(#eg)" opacity=".16"/><rect x="18" y="26" width="140" height="34" rx="18" fill="url(#eg)"/><rect x="44" y="14" width="10" height="26" rx="5" fill="#2b7fff"/><rect x="122" y="14" width="10" height="26" rx="5" fill="#2b7fff"/>
     <g fill="#fff" opacity=".9"><rect x="34" y="72" width="24" height="18" rx="5"/><rect x="66" y="72" width="24" height="18" rx="5"/><rect x="98" y="72" width="24" height="18" rx="5"/><rect x="34" y="98" width="24" height="18" rx="5"/><rect x="66" y="98" width="24" height="18" rx="5"/><rect x="34" y="124" width="24" height="18" rx="5"/></g>
-    <rect x="98" y="98" width="24" height="18" rx="5" fill="#ff5c8a"/><g transform="translate(128 84)"><rect x="8" y="16" width="70" height="56" rx="20" fill="url(#eg)"/><rect x="40" y="2" width="6" height="16" rx="3" fill="#a23cf0"/><circle cx="43" cy="3" r="6" fill="#ffd166"/><circle cx="31" cy="42" r="8" fill="#fff"/><circle cx="55" cy="42" r="8" fill="#fff"/><circle cx="33" cy="41" r="3.5" fill="#17142b"/><circle cx="57" cy="41" r="3.5" fill="#17142b"/><path d="M33 58c6 4 14 4 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg>`;
+    <rect x="98" y="98" width="24" height="18" rx="5" fill="#ff3d8b"/><g transform="translate(128 84)"><rect x="8" y="16" width="70" height="56" rx="20" fill="url(#eg)"/><rect x="40" y="2" width="6" height="16" rx="3" fill="#5aa2ff"/><circle cx="43" cy="3" r="6" fill="#ffd166"/><circle cx="31" cy="42" r="8" fill="#fff"/><circle cx="55" cy="42" r="8" fill="#fff"/><circle cx="33" cy="41" r="3.5" fill="#17142b"/><circle cx="57" cy="41" r="3.5" fill="#17142b"/><path d="M33 58c6 4 14 4 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg>`;
   const EX_PROMPTS = ['3 ayda AYT matematiği bitirmek istiyorum, günde 4 saatim var', 'Okuldan sonra 17:00–21:00 çalışabilirim, TYT’ye odaklanmak istiyorum', 'Haziran’a kadar sayısal derece programı istiyorum', 'Haftada 2 TYT, 1 AYT denemesi ekle'];
   function emptyHero() {
     return `<section class="empty-hero">${EMPTY_SVG}<div>
       <h2>Programın henüz boş</h2>
-      <p>Ajanda AI ile konuş: neyi, ne zamana kadar bitirmek istediğini ve günde kaç saatin olduğunu söyle; sana özel programı hocası ve video önerisiyle birlikte ajandana eklesin. İstersen hazır YKS 2027 sayısal derece programını da tek tıkla yükleyebilirsin.</p>
-      <div class="acts"><button class="btn primary" type="button" data-act="chat" data-prompt="Merhaba! Bana özel bir YKS programı hazırlar mısın?">${ICON.spark} Yapay zekâ ile programımı kur</button>
-        <button class="btn" type="button" data-act="template-on">Hazır sayısal programı yükle</button></div>
-      <div class="ex-prompts">${EX_PROMPTS.map(p => `<button type="button" data-act="chat" data-prompt="${esc(p)}">“${esc(p)}”</button>`).join('')}</div>
+      <p>Alanına göre hazır bir program seç, kitaplığındaki kitapları ve YouTube listelerini programa ekle ya da gün sayfasına kendi görevlerini yaz. STUDYHERE+ ile programını uzman danışman, derece öğrencisi ya da yapay zekâ senin için kurar.</p>
+      <div class="acts"><a class="btn primary" href="#kaynaklar/hazir">${ICON.cal} Hazır programlar</a><a class="btn" href="#kaynaklar">${ICON.lib} Kitaplığım ve videolarım</a>
+        ${S.aiAllowed ? `<button class="btn" type="button" data-act="chat" data-prompt="Merhaba! Bana özel bir program hazırlar mısın?">${ICON.spark} Yapay zekâ ile kur</button>` : `<a class="btn" href="#plus">${ICON.crown} STUDYHERE+</a>`}</div>
+      ${S.aiAllowed ? `<div class="ex-prompts">${EX_PROMPTS.map(p => `<button type="button" data-act="chat" data-prompt="${esc(p)}">“${esc(p)}”</button>`).join('')}</div>` : ''}
     </div></section>`;
   }
   function viewDay(dIn) {
@@ -290,13 +407,14 @@
     const subj = bySubject([day]);
     const navBtn = (x, label, arrow) => x ? `<a class="icon-btn" href="#gun/${x.date}" aria-label="${label}">${arrow}</a>` : `<button class="icon-btn" type="button" disabled aria-label="${label} yok">${arrow}</button>`;
     let h = `
-      <section class="countdown"><div><h2>TYT’ye kalan süre</h2><p>“${esc(quoteFor(d))}”</p></div>${cdBoxes()}</section>
+      <section class="countdown"><div><h2>TYT’ye kalan süre</h2><p>“${esc(quoteFor(d))}”</p>${examLines()}</div>${cdBoxes()}</section>
       ${S.plan.empty ? emptyHero() : ''}
       <div class="day-head">
         <div><h1 class="wd">${Y.WD[dt.dow(d)]}</h1><div class="dt">${dt.fmtDate(d)}${d === S.today ? ' · bugün' : ''}</div></div>
         <div class="day-nav">${navBtn(prev, 'Önceki gün', '←')}${navBtn(next, 'Sonraki gün', '→')}
           <a class="btn sm" href="#gun/${clampDay(S.today)}">Bugün</a>
-          <input type="date" data-goto value="${d}" min="${S.plan.start}" max="${S.plan.ayt}" aria-label="Tarihe git"></div>
+          <input type="date" data-goto value="${d}" min="${S.plan.start}" max="${S.plan.ayt}" aria-label="Tarihe git">
+          ${day.blocks.length ? `<button class="btn sm" type="button" data-act="layout-edit" data-date="${d}">${ICON.clock} Saatleri düzenle</button>` : ''}</div>
         <div class="chips">
           <span class="chip ph${day.phase}"><b>${esc(day.phaseName)}</b></span>
           <span class="chip"><b>${day.w}.</b> hafta</span>
@@ -310,10 +428,11 @@
         <div class="stat c-fiz"><span class="ico">${ICON.book}</span><div class="txt"><small>Video (${speed()}x)</small><b>${s.videos ? fmtMin(s.videoMin / speed()) : '—'}</b><span>${s.videosDone}/${s.videos} izlendi</span></div></div>
         <div class="stat c-bio"><span class="ico">${ICON.cal}</span><div class="txt"><small>Tahmini süre</small><b>${s.estMin ? fmtMin(s.estMin) : '—'}</b><span>bloklar + sorular</span></div></div>
       </div>
+      ${S.layoutEdit === d ? layoutEditor(day) : ''}
       <div class="timeline">`;
     if (carried.length) h += row('Devreden', `<div class="block carry"><header><h3>Devreden görevler</h3><span class="est">${carried.length} görev</span><span class="topic">Önceki günlerden kalanlar bugüne eklendi. Bitiremezsen tekrar sonraki günlere geçer (soru açığı yalnızca bir kez devreder).</span></header><ul class="tasks">${carried.map(t => taskRow(t, d)).join('')}</ul></div>`);
     for (const b of day.blocks) h += blockHTML(b, day);
-    h += row('+', `<div class="block custom"><header><h3>Kendi görevlerim</h3><span class="topic">Ek test, okul ödevi, tekrar… Soru hedefi yazarsan günün toplamına eklenir. Tekrarlayan bir ders eklemek için Ajanda AI’ya yaz.</span></header>
+    h += row('+', `<div class="block custom"><header><h3>Kendi görevlerim</h3><span class="topic">Ek test, okul ödevi, tekrar… Soru hedefi yazarsan günün toplamına eklenir. Tekrarlayan bir ders eklemek için STUDYHERE AI’ya yaz.</span></header>
       ${custom.length ? `<ul class="tasks">${custom.map(t => taskRow(t, d)).join('')}</ul>` : ''}
       <form class="add-form" data-form="custom" data-date="${d}">
         <input class="inp" name="title" maxlength="140" placeholder="Görev (ör. Limit fasikülü 3. test)" aria-label="Görev adı" required>
@@ -333,6 +452,75 @@
         </div>
       </div>`;
     return h;
+  }
+  function layoutEditor(day) {
+    const wdName = Y.WD[dt.dow(day.date)];
+    const rows = day.blocks.map((b, i) => `<div class="le-row ${b.brk ? 'is-brk' : ''}"><input class="inp" type="time" name="t${i}" value="${esc(b.time)}" aria-label="${esc(b.title)} saati" required><input class="inp" name="n${i}" value="${esc(b.title)}" maxlength="60" aria-label="Ad" required><span class="le-kind">${b.brk ? 'Mola' : 'Ders'}</span>${b.brk ? `<label class="le-off"><input type="checkbox" name="off${i}"> Kaldır</label>` : '<span></span>'}</div>`).join('');
+    return `<form class="card layout-ed" data-form="layout" data-date="${day.date}">
+      <h3><span class="ico c-den">${ICON.clock}</span>Saat ve mola düzeni</h3>
+      <p class="hint">Ders saatlerini, mola saatlerini ve adlarını değiştir; istemediğin molayı kaldır ya da yeni mola ekle. Görevlerin ve işaretlerin korunur.</p>
+      <div class="le-rows">${rows}</div>
+      <div class="le-row le-add"><input class="inp" type="time" name="addTime" aria-label="Yeni mola saati"><input class="inp" name="addTitle" maxlength="60" placeholder="Yeni mola: ör. Yemek arası, Spor, Namaz" aria-label="Yeni mola adı"><span class="le-kind">Yeni</span><span></span></div>
+      <div class="form-grid" style="margin-top:12px"><div class="field"><label for="le-scope">Değişiklik nerede geçerli olsun?</label><select id="le-scope" name="scope"><option value="all">Her gün</option><option value="wd${dt.dow(day.date)}">Her ${wdName}</option><option value="${day.date}">Yalnızca bu gün (${dt.fmtShort(day.date)})</option></select></div></div>
+      <div class="form-actions"><button class="btn primary" type="submit">Kaydet</button><button class="btn" type="button" data-act="layout-cancel">Vazgeç</button><button class="btn danger" type="button" data-act="layout-reset" data-date="${day.date}">Seçili kapsamdaki değişiklikleri sıfırla</button><span class="msg" data-msg hidden></span></div></form>`;
+  }
+  function saveLayout(form) {
+    const d = form.dataset.date, day = planDay(d);
+    if (!day) return;
+    const fd = new FormData(form), scope = fd.get('scope');
+    const L = S.program.layout = Y.normLayout(S.program.layout);
+    const sameWd = x => /^\d{4}-\d{2}-\d{2}$/.test(x) && 'wd' + dt.dow(x) === scope;
+    let n = 0;
+    day.blocks.forEach((b, i) => {
+      const time = fd.get('t' + i), title = String(fd.get('n' + i) || '').trim() || b.title, off = !!fd.get('off' + i);
+      if (time === b.time && title === b.title && !off) return;
+      n++;
+      if (b.addId && scope === b.addScope) {
+        if (off) L.breaks = L.breaks.filter(x => x.id !== b.addId);
+        else { const x = L.breaks.find(x => x.id === b.addId); if (x) { x.time = time; x.title = title; } }
+        return;
+      }
+      if (scope === 'all') L.rules = L.rules.filter(r => r.match !== b.lid);
+      else if (/^wd/.test(scope)) L.rules = L.rules.filter(r => !(r.match === b.lid && (r.scope === scope || sameWd(r.scope))));
+      else L.rules = L.rules.filter(r => !(r.match === b.lid && r.scope === scope));
+      L.rules.push(off ? { scope, match: b.lid, off: true } : { scope, match: b.lid, time, title: title !== b.title0 ? title : undefined });
+    });
+    const at = fd.get('addTime'), an = String(fd.get('addTitle') || '').trim();
+    if (at) { L.breaks.push({ id: Date.now().toString(36), scope, time: at, title: an || 'Mola' }); n++; }
+    S.program.layout = Y.normLayout(L);
+    S.layoutEdit = null;
+    save('program'); rebuild(); rerender();
+    toast(n ? 'Saat düzeni kaydedildi.' : 'Değişiklik yok.');
+  }
+  function resetLayout(date, scope) {
+    const day = planDay(date); if (!day) return;
+    const ids = new Set(day.blocks.map(b => b.lid));
+    const L = Y.normLayout(S.program.layout);
+    L.rules = L.rules.filter(r => !(r.scope === scope && ids.has(r.match)));
+    L.breaks = L.breaks.filter(x => !(x.scope === scope && ids.has('add' + x.id + '@')));
+    S.program.layout = L; S.layoutEdit = null;
+    save('program'); rebuild(); rerender(); toast('Seçili kapsamdaki saat değişiklikleri sıfırlandı.');
+  }
+  // ---------- uygulama içi YouTube oynatıcı ----------
+  function ytParse(url) {
+    try {
+      const u = new URL(url), h = u.hostname.replace(/^(www|m)\./, '');
+      if (h !== 'youtube.com' && h !== 'youtu.be') return null;
+      const v = h === 'youtu.be' ? u.pathname.slice(1) : u.searchParams.get('v');
+      const list = u.searchParams.get('list');
+      const r = { v: /^[\w-]{11}$/.test(v || '') ? v : null, list: /^[\w-]{10,64}$/.test(list || '') ? list : null };
+      return r.v || r.list ? r : null;
+    } catch (e) { return null; }
+  }
+  function closePlayer() { const m = document.getElementById('player'); if (m) m.remove(); }
+  function openPlayer(url, key, title) {
+    const p = ytParse(url);
+    if (!p) { window.open(url, '_blank', 'noopener'); return; }
+    const src = p.v ? `https://www.youtube-nocookie.com/embed/${p.v}?autoplay=1&rel=0${p.list ? '&list=' + p.list : ''}` : `https://www.youtube-nocookie.com/embed/videoseries?list=${p.list}`;
+    closePlayer();
+    const m = document.createElement('div'); m.className = 'modal'; m.id = 'player';
+    m.innerHTML = `<div class="modal-card player" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><b>${esc(title)}</b><span class="sp"></span>${key ? `<label class="chk"><input type="checkbox" data-done="${esc(key)}" ${S.progress.done[key] ? 'checked' : ''}> İzledim</label>` : ''}<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">YouTube’da aç</a><button class="icon-btn" type="button" data-act="player-close" aria-label="Kapat">✕</button></header><div class="ratio"><iframe src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`;
+    document.body.appendChild(m);
   }
   const subjChips = subj => Object.keys(subj).length ? Object.entries(subj).map(([k, n]) => `<span class="c-${SUBJ_CLS[k] || 'rut'}">${esc(SUBJ_LABEL[k] || k)}: <b>${n}</b></span>`).join('') : '<span class="muted" style="background:none;padding:0">Henüz soru girilmedi.</span>';
   function updateLive() {
@@ -355,17 +543,18 @@
     const bars = [];
     const cols = dates.map(d => {
       const day = planDay(d);
-      if (!day) { bars.push({ label: Y.WD[dt.dow(d)].slice(0, 3), value: 0 }); return `<div class="wday" style="cursor:default;opacity:.5"><div class="h"><b>${Y.WD[dt.dow(d)]}</b><span>${dt.fmtShort(d)}</span></div><div class="q">Program dışı</div></div>`; }
+      if (!day) { bars.push({ label: Y.WD3[dt.dow(d)], value: 0 }); return `<div class="wday" style="cursor:default;opacity:.5"><div class="h"><b>${Y.WD[dt.dow(d)]}</b><span>${dt.fmtShort(d)}</span></div><div class="q">Program dışı</div></div>`; }
       const s = Y.dayStats(day, st, speed());
       const sa = Y.dayStats(day, st, speed(), agg);
       solved += sa.solved; target += sa.target; done += sa.done; total += sa.total; vids += sa.videos; vidsDone += sa.videosDone;
       if (d < S.today || st.closed[d]) gap += Math.max(0, sa.target - sa.solved);
-      bars.push({ label: Y.WD[dt.dow(d)].slice(0, 3), value: s.solved, target: s.target, title: dt.fmtShort(d), current: d === S.today });
+      bars.push({ label: Y.WD3[dt.dow(d)], value: s.solved, target: s.target, title: dt.fmtShort(d), current: d === S.today });
       for (const t of Y.planTasks(day)) if (t.kind === 'deneme' && t.exam && !st.hidden[t.key]) { genelP++; if (Y.isComplete(t, st) || agg.has(t.key)) genelD++; }
       const items = day.blocks.filter(b => !b.brk && b.tasks && b.tasks.some(t => Y.countable(t) && !st.hidden[t.key])).map(b => {
         const ts = b.tasks.filter(t => Y.countable(t) && !st.hidden[t.key]);
         const dn = ts.filter(t => Y.isComplete(t, st)).length;
-        return `<li class="c-${b.cls} ${dn === ts.length ? 'ok' : ''}"><i></i><span>${esc(b.title)}</span><em>${dn}/${ts.length}</em></li>`;
+        const tp = blockTopics(b);
+        return `<li class="c-${b.cls} ${dn === ts.length ? 'ok' : ''}" title="${esc(b.title)}"><i></i><span>${esc(tp.length ? tp.join(', ') : b.title)}</span><em>${dn}/${ts.length}</em></li>`;
       });
       const ex = (st.extra[d] || []).filter(t => !st.hidden[t.key]);
       if (ex.length) { const dn = ex.filter(t => Y.isComplete(t, st)).length; items.unshift(`<li class="c-den ${dn === ex.length ? 'ok' : ''}"><i></i><span>Devreden + kendi</span><em>${dn}/${ex.length}</em></li>`); }
@@ -377,7 +566,7 @@
         <ul>${items.join('') || '<li class="c-rut"><i></i><span>Boş gün</span><em></em></li>'}</ul></button>`;
     });
     const inPlan = dates.map(planDay).filter(Boolean);
-    const topics = weekTopics(inPlan);
+    const topics = weekTopicList(inPlan);
     const subj = bySubject(inPlan);
     const seg = Object.entries(subj).map(([k, v]) => ({ label: SUBJ_LABEL[k] || k, value: v, cls: SUBJ_CLS[k] || 'rut' })).sort((a, b) => b.value - a.value);
     const prevMon = dt.addDays(mon, -7), nextMon = dt.addDays(mon, 7);
@@ -398,7 +587,7 @@
         <div class="card"><h3><span class="ico c-bio">${ICON.target}</span>Derslere göre soru dağılımı</h3>${CH.donut({ segments: seg })}</div>
       </div>
       <div class="week">${cols.join('')}</div>
-      <div class="card" style="margin-top:14px"><h3><span class="ico c-geo">${ICON.book}</span>Bu haftanın konuları</h3>${topics.length ? topics.map(g => `<div class="wk c-${g.cls}" style="padding:0 0 8px">${g.names.map(n => `<span>${esc(n)}</span>`).join('')}</div>`).join('') : '<p class="empty">Bu hafta konu ataması yok.</p>'}</div>`;
+      <div class="card" style="margin-top:14px"><h3><span class="ico c-geo">${ICON.book}</span>Bu haftanın konuları</h3><p class="hint">Hafta boyunca çalışacağın tüm konular, derslere göre. Yanındaki kısaltma konunun hangi gün olduğunu gösterir.</p>${topics.length ? `<div class="wt">${topics.map(g => `<div class="wt-row c-${g.cls}"><b>${esc(g.label)}</b><div class="wk">${g.items.map(x => `<span>${esc(x.n)} <em>${x.days.join(', ')}</em></span>`).join('')}</div></div>`).join('')}</div>` : '<p class="empty">Bu hafta konu ataması yok.</p>'}</div>`;
   }
 
   // ---------- AYLIK ----------
@@ -585,7 +774,7 @@
     const ex = type => { const recs = (S.exams[type] || []).slice().sort((a, b) => a.date.localeCompare(b.date)); const nets = recs.map(r => totalNet(type, r)); return { n: nets.length, last: nets[nets.length - 1], avg3: nets.length ? nets.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, nets.length) : null, recs }; };
     const tyt = ex('tyt'), ayt = ex('ayt');
     const tips = [];
-    if (S.plan.empty) tips.push('Programın boş. Sağ alttaki Ajanda AI’ya hedefini yaz; sana özel programı kursun.');
+    if (S.plan.empty) tips.push('Programın boş. Sağ alttaki STUDYHERE AI’ya hedefini yaz; sana özel programı kursun.');
     if (!tyt.n && !ayt.n) tips.push('Henüz deneme girmedin. İlk denemenden sonra zayıf bölümlerin otomatik çıkacak.');
     if (tyt.n) { const t = targetFor('tyt'); tips.push(tyt.avg3 >= t ? `TYT son 3 ortalaman (${r2(tyt.avg3)}) hedefinin üstünde. Hedefini yükseltmeyi düşün.` : `TYT son 3 ortalaman ${r2(tyt.avg3)}, hedefin ${t}. Aradaki ${r2(t - tyt.avg3)} netin en ucuz kaynağı genelde paragraf ve problemdir.`); }
     if (ayt.n && isSay()) {
@@ -594,20 +783,21 @@
       const fen = ['fiz', 'kim', 'bio'].map(k => ({ k, v: ayt.recs.slice(-3).reduce((a, r) => a + netOf(r, [k]), 0) / Math.min(3, ayt.n), t: Number(S.profile.targetNets[k]) || 0 })).sort((a, b) => (a.v - a.t) - (b.v - b.t));
       if (fen[0].v < fen[0].t) tips.push(`Fen’de hedefe en uzak ders ${SUBJ_LABEL[fen[0].k]} (${r2(fen[0].v)} / ${fen[0].t}).`);
     }
-    if (target7 && last7 < target7 * 0.7) tips.push(`Son 7 günde ${last7} soru çözdün, hedef ${target7}. Hedefin %70’inin altındasın; yükün fazlaysa Ajanda AI’dan programı hafifletmesini iste.`);
+    if (target7 && last7 < target7 * 0.7) tips.push(`Son 7 günde ${last7} soru çözdün, hedef ${target7}. Hedefin %70’inin altındasın; yükün fazlaysa STUDYHERE AI’dan programı hafifletmesini iste.`);
     if (carriedOpen > 8) tips.push(`Devreden ${carriedOpen} görev var. Pazar günlerinin devreden kapasitesi daha yüksek; o günleri telafi için kullan.`);
     if (streak >= 3) tips.push(`${streak} gündür aralıksız çalışıyorsun. Zinciri kırma.`);
     return { totalSolved, last7, target7, best, streak, tTotal, tDone, avg: past.length ? Math.round(totalSolved / past.length) : 0, tyt, ayt, tips };
   }
   function programCard() {
     const p = S.program;
-    const tracks = p.tracks.map(t => `<li><span></span><span class="t"><b>${esc(t.title)}</b><span class="sub">${t.weekdays.map(d => Y.WD[d].slice(0, 3)).join(', ')} · ${esc(t.time)} · ${t.minutes} dk${t.questions ? ' · ' + t.questions + ' soru' : ''}${t.teacher ? ' · ' + esc(t.teacher) : ''} · ${dt.fmtShort(t.from)} – ${dt.fmtShort(t.to)}${t.topics.length ? ' · ' + t.topics.length + ' konu' : ''}</span></span><span class="r"><button class="x" type="button" data-track-del="${esc(t.id)}" aria-label="${esc(t.title)} dersini sil">×</button></span></li>`).join('');
+    const tracks = p.tracks.map(t => `<li><span></span><span class="t"><b>${esc(t.title)}</b><span class="sub">${t.weekdays.map(d => Y.WD3[d]).join(', ')} · ${esc(t.time)} · ${t.minutes} dk${t.questions ? ' · ' + t.questions + ' soru' : ''}${t.teacher ? ' · ' + esc(t.teacher) : ''} · ${dt.fmtShort(t.from)} – ${dt.fmtShort(t.to)}${t.topics.length ? ' · ' + t.topics.length + ' konu' : ''}</span></span><span class="r"><button class="x" type="button" data-track-del="${esc(t.id)}" aria-label="${esc(t.title)} dersini sil">×</button></span></li>`).join('');
     const exams = p.exams.map(x => `<li><span></span><span class="t"><b>${esc(x.title)}</b><span class="sub">Her ${Y.WD[x.weekday]} ${esc(x.time)} · ${dt.fmtShort(x.from)} – ${dt.fmtShort(x.to)}</span></span><span class="r"><button class="x" type="button" data-exam-rule-del="${esc(x.id)}" aria-label="Denemeyi sil">×</button></span></li>`).join('');
     return `<div class="card c-den"><h2><span class="ico">${ICON.cal}</span>Programım${p.name ? ': ' + esc(p.name) : ''}</h2>
-      <p class="hint">Dersleri ve denemeleri Ajanda AI ekler; buradan silebilir ya da sohbetten değiştirmesini isteyebilirsin.</p>
+      <p class="hint">Dersleri hazır programlardan, kitaplığından, videolarından ya da STUDYHERE AI ile eklersin; buradan silebilirsin.</p>
       ${tracks || exams ? `<ul class="tasks" style="padding:0">${tracks}${exams}</ul>` : '<p class="empty">Henüz yapay zekâ ile eklenmiş ders yok.</p>'}
       <div class="form-actions">
-        <button class="btn primary" type="button" data-act="chat" data-prompt="Programımı gözden geçirip iyileştirir misin?">${ICON.spark} Ajanda AI ile düzenle</button>
+        <a class="btn primary" href="#kaynaklar/hazir">${ICON.cal} Hazır programlar</a>
+        ${S.aiAllowed && !S.remote ? `<button class="btn" type="button" data-act="chat" data-prompt="Programımı gözden geçirip iyileştirir misin?">${ICON.spark} STUDYHERE AI ile düzenle</button>` : ''}
         <button class="btn" type="button" data-act="${p.template.enabled ? 'template-off' : 'template-on'}">${p.template.enabled ? 'Hazır sayısal programı kapat' : 'Hazır sayısal programı aç'}</button>
         ${tracks || exams ? '<button class="btn danger" type="button" data-act="program-clear">Dersleri ve denemeleri sil</button>' : ''}
       </div></div>`;
@@ -622,7 +812,7 @@
       <div class="hero">${avatarHTML('lg')}<div><h1>${esc(u.firstName)} ${esc(u.lastName)}</h1>
           <p>${p.university || p.department ? esc([p.university, p.department].filter(Boolean).join(' · ')) + ' · ' : ''}hedef sıralama: ${Number(p.targetRank || 0).toLocaleString('tr-TR')}</p>
           ${chips.length ? `<div class="tags" style="margin:10px 0 0">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}</div>
-        <div class="big"><span data-cd="d">–</span><small>gün kaldı · TYT ${dt.fmtShort(S.plan.exam)}</small></div></div>
+        <div class="big"><span data-cd="d">–</span><small>gün kaldı</small><small class="ex">TYT · ${fmtLong(S.plan.exam)}</small><small class="ex">AYT · ${fmtLong(S.plan.ayt)}</small></div></div>
       <div class="grid2" style="margin-bottom:14px">
         <div class="card c-mat"><h2><span class="ico">${ICON.user}</span>Kişisel bilgiler</h2>
           <div class="photo-row">${avatarHTML('lg')}<div class="stack" style="gap:6px">
@@ -659,7 +849,7 @@
               <div class="field"><label for="pf-ft">Sevdiğim hocalar</label><input id="pf-ft" name="favTeachers" list="teacherList" value="${esc(p.favTeachers)}" maxlength="200" placeholder="ör. Eyüp Boncuk, Özcan Aykın"></div>
             </div>
             <datalist id="teacherList">${CAT.TEACHERS.map(t => `<option value="${esc(t.name)}">`).join('')}</datalist>
-            <div class="field"><label for="pf-why">Kendimi anlatayım: bu hedef benim için neden önemli?</label><textarea id="pf-why" name="why" maxlength="2000" placeholder="Zor günlerde bunu okuyacaksın; Ajanda AI de programını buna göre kurar.">${esc(p.why)}</textarea></div>
+            <div class="field"><label for="pf-why">Kendimi anlatayım: bu hedef benim için neden önemli?</label><textarea id="pf-why" name="why" maxlength="2000" placeholder="Zor günlerde bunu okuyacaksın; STUDYHERE AI de programını buna göre kurar.">${esc(p.why)}</textarea></div>
             <div class="form-actions"><button class="btn primary" type="submit">Kaydet</button><span class="msg" data-msg hidden></span></div>
           </form></div>
         <div class="stack">
@@ -683,16 +873,17 @@
         </div>
       </div>
       <div class="grid3" style="margin-bottom:14px">
-        <div class="card c-bio"><h2><span class="ico">${ICON.target}</span>Zayıf konularım</h2><p class="hint">Ajanda AI program kurarken bunlara ağırlık verir; hazır programda deneme kampına eklenir.</p>
+        <div class="card c-bio"><h2><span class="ico">${ICON.target}</span>Zayıf konularım</h2><p class="hint">STUDYHERE AI program kurarken bunlara ağırlık verir; hazır programda deneme kampına eklenir.</p>
           <div class="tags">${(p.weakTopics || []).map((t, i) => `<span>${esc(t)}<button class="x" type="button" data-weak-del="${i}" aria-label="${esc(t)} sil">×</button></span>`).join('') || '<span class="muted" style="border:0;background:none;padding:0">Henüz konu yok.</span>'}</div>
           <form data-form="weak" class="inline-add"><input class="inp" name="topic" list="topicList" maxlength="80" placeholder="ör. Türev 3: ekstremum" aria-label="Zayıf konu" required><button class="btn primary" type="submit">Ekle</button></form>
           <datalist id="topicList">${allTopics.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
         <div class="card c-kim"><h2><span class="ico">${ICON.spark}</span>Güçlü yönlerim</h2><p class="hint">Kendine hatırlat: nerede iyisin?</p>
           <div class="field"><textarea data-pf="strengths" maxlength="2000" placeholder="ör. Problemlerde hızlıyım, biyolojide kavramları iyi biliyorum." aria-label="Güçlü yönlerim">${esc(p.strengths)}</textarea></div></div>
-        <div class="card c-tyt"><h2><span class="ico">${ICON.heart}</span>Motivasyon sözlerim</h2><p class="hint">Bugünün sözü: “${esc(quoteFor(S.today))}”</p>
-          <div class="journal">${(p.quotes || []).map((q, i) => `<article><header><span>Senin sözün</span><button class="x" type="button" data-quote-del="${i}" aria-label="Sözü sil">×</button></header>${esc(q)}</article>`).join('')}</div>
-          <form data-form="quote" class="inline-add" style="margin-top:10px"><input class="inp" name="quote" maxlength="200" placeholder="Seni motive eden bir söz" aria-label="Motivasyon sözü" required><button class="btn primary" type="submit">Ekle</button></form></div>
+        <div class="card c-den"><h2><span class="ico">${ICON.heart}</span>Günün sözü</h2>
+          <blockquote class="q-big">“${esc(quoteFor(S.today))}”</blockquote>
+          <p class="hint" style="margin:8px 0 0">Sözleri STUDYHERE seçer; her gün yenisi gelir. Odak sayfasında da dönüşümlü görünür.</p></div>
       </div>
+      ${profileCards.map(fn => { try { return fn(); } catch (e) { return ''; } }).join('')}
       <div class="grid2" style="margin-bottom:14px">
         <div class="card c-fiz"><h2><span class="ico">${ICON.pen}</span>Haftalık değerlendirme günlüğüm</h2><p class="hint">Her pazar 3 cümle: ne iyi gitti, ne aksadı, gelecek hafta neyi değiştireceğim?</p>
           <form data-form="journal" class="stack"><div class="field"><textarea name="text" maxlength="3000" placeholder="Bu hafta..." aria-label="Değerlendirme" required></textarea></div><div><button class="btn primary" type="submit">Günlüğe ekle</button></div></form>
@@ -700,14 +891,15 @@
         <div class="stack">
           <div class="card c-den" id="ayarlar"><h2><span class="ico">${ICON.gear}</span>Program ayarları</h2><p class="hint">${S.program.template.enabled ? 'Hazır program açık: tarihleri değiştirirsen videolar yeni aralığa yeniden dağıtılır; işaretlediğin videolar korunur.' : 'Sınav tarihi geri sayımı ve programın bitişini belirler.'}</p>
             <form data-form="settings"><div class="form-grid">
-              <div class="field"><label for="st-exam">TYT sınav günü</label><input id="st-exam" type="date" name="examDate" value="${esc(s.examDate)}" required></div>
+              <div class="field"><label for="st-exam">TYT sınav günü</label><input id="st-exam" type="date" name="examDate" value="${esc(s.examDate)}" required><span class="muted" style="font-size:12px">AYT: ${fmtLong(S.plan.ayt)} (TYT’den bir gün sonra)</span></div>
               <div class="field"><label for="st-speed">Video hızı</label><select id="st-speed" name="speed">${[1, 1.25, 1.5, 1.75, 2].map(v => `<option value="${v}" ${Number(s.speed) === v ? 'selected' : ''}>${v}x</option>`).join('')}</select></div>
               ${S.program.template.enabled ? `
               <div class="field"><label for="st-start">Hazır program başlangıcı</label><input id="st-start" type="date" name="startDate" value="${esc(s.startDate)}" required></div>
               <div class="field"><label for="st-konu">Konu kampı bitişi</label><input id="st-konu" type="date" name="konuEnd" value="${esc(s.konuEnd)}" required></div>
               <div class="field"><label for="st-pek">Pekiştirme bitişi</label><input id="st-pek" type="date" name="pekEnd" value="${esc(s.pekEnd)}" required></div>
               <div class="field"><label for="st-int">Soru yoğunluğu</label><select id="st-int" name="intensity">${[['derece', 'Derece (tam hedef)'], ['yogun', 'Yoğun (%85)'], ['normal', 'Normal (%70)']].map(([v, n]) => `<option value="${v}" ${s.intensity === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
-            </div><div class="form-actions"><button class="btn primary" type="submit">Ayarları kaydet</button><span class="msg" data-msg hidden></span></div></form></div>
+            </div><div class="form-actions"><button class="btn primary" type="submit">Ayarları kaydet</button><span class="msg" data-msg hidden></span></div></form>
+            <div class="lbl" style="margin-top:14px">Kağıt</div><div class="themes row">${THEMES.map(([k, n]) => `<button type="button" class="btn sm" data-theme-set="${k}" aria-pressed="${document.documentElement.getAttribute('data-theme') === k}"><span class="sw sw-${k}"></span>${n}</button>`).join('')}</div></div>
           <div class="card c-rut"><h2><span class="ico">${ICON.out}</span>Hesap</h2>
             <form data-form="password"><div class="form-grid">
               <div class="field"><label for="pw-c">Mevcut şifre</label><input id="pw-c" type="password" name="current" autocomplete="current-password" required></div>
@@ -738,27 +930,28 @@
     panel.hidden = !S.chat.open;
     if (!S.chat.open) return;
     const c = S.chat;
-    const intro = `Merhaba ${S.user.firstName}! Ben Ajanda AI. Neyi, ne zamana kadar bitirmek istediğini ve günde kaç saat çalışabileceğini yaz; sana özel programı hocası ve video önerisiyle ajandana ekleyeyim.`;
+    const intro = `Merhaba ${S.user.firstName}! Ben STUDYHERE AI. Neyi, ne zamana kadar bitirmek istediğini ve günde kaç saat çalışabileceğini yaz; sana özel programı hocası ve video önerisiyle ajandana ekleyeyim.`;
     const msgs = c.msgs.map(m => `<div class="bmsg ${m.role === 'user' ? 'me' : 'ai'}">${m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : md(m.text)}${m.changed ? '<span class="changed">✓ Ajandan güncellendi</span>' : ''}</div>`).join('');
     panel.innerHTML = `
-      <div class="bot-head"><span class="av">${BOT_SVG}</span><div><b>Ajanda AI</b><small><i class="${S.aiConfigured ? '' : 'off'}"></i>${S.aiConfigured ? 'Çevrimiçi · kişisel YKS koçun' : 'Henüz ayarlanmadı'}</small></div><span class="sp"></span>
+      <div class="bot-head"><span class="av">${BOT_SVG}</span><div><b>STUDYHERE AI</b><small><i class="${S.aiConfigured ? '' : 'off'}"></i>${!S.aiAllowed ? 'STUDYHERE+ Yapay Zekâ paketinde' : S.aiConfigured ? 'Çevrimiçi · kişisel koçun' : 'Henüz ayarlanmadı'}</small></div><span class="sp"></span>
         <button type="button" data-act="chat-reset" title="Sohbeti temizle" aria-label="Sohbeti temizle">⟲</button><button type="button" data-act="chat-close" title="Kapat" aria-label="Sohbeti kapat">✕</button></div>
       <div class="bot-body" id="botBody">
         <div class="bmsg ai">${md(intro)}</div>
-        ${!S.aiConfigured ? '<div class="bmsg ai">Yapay zekâ asistanı sunucuda henüz açılmadı (ANTHROPIC_API_KEY eksik). O zamana kadar hazır programı yükleyebilir ya da gün sayfasından kendi görevlerini ekleyebilirsin.</div>' : ''}
+        ${!S.aiAllowed ? `<div class="bmsg ai">Programını yapay zekânın kurması, takip etmesi ve değiştirmesi <b>STUDYHERE+ Yapay Zekâ</b> paketinde. Ücretsiz planda ajandanı, kitaplığını ve deneme analizlerini kendin düzenlersin; hazır programları da kullanabilirsin.<br><br><a class="btn sm primary" href="#plus" data-act="chat-close">Paketlere bak</a></div>` : ''}
+        ${S.aiAllowed && !S.aiConfigured ? '<div class="bmsg ai">Yapay zekâ asistanı sunucuda henüz açılmadı (ANTHROPIC_API_KEY eksik). O zamana kadar hazır programı yükleyebilir ya da gün sayfasından kendi görevlerini ekleyebilirsin.</div>' : ''}
         ${!c.loaded ? '<div class="typing"><i></i><i></i><i></i></div>' : msgs}
         ${c.busy ? '<div class="typing" aria-label="Yazıyor"><i></i><i></i><i></i></div>' : ''}
       </div>
-      <div class="bot-chips">${CHAT_CHIPS.map(x => `<button type="button" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      <form class="bot-input" data-form="chat"><textarea name="message" id="botIn" maxlength="2000" placeholder="Hedefini yaz… (Enter gönderir)" aria-label="Mesaj" ${c.busy ? 'disabled' : ''}></textarea><button type="submit" aria-label="Gönder" ${c.busy ? 'disabled' : ''}>${ICON.send}</button></form>
-      <div class="bot-foot">${c.left != null ? `Bugün ${c.left} mesaj hakkın kaldı · ` : ''}Ajanda AI hata yapabilir; programı her zaman kontrol et.</div>`;
+      <div class="bot-chips" ${S.aiAllowed ? '' : 'hidden'}>${CHAT_CHIPS.map(x => `<button type="button" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <form class="bot-input" data-form="chat"><textarea name="message" id="botIn" maxlength="2000" placeholder="${S.aiAllowed ? 'Hedefini yaz… (Enter gönderir)' : 'Bu özellik STUDYHERE+ Yapay Zekâ paketinde'}" aria-label="Mesaj" ${c.busy || !S.aiAllowed ? 'disabled' : ''}></textarea><button type="submit" aria-label="Gönder" ${c.busy || !S.aiAllowed ? 'disabled' : ''}>${ICON.send}</button></form>
+      <div class="bot-foot">${c.left != null ? `Bugün ${c.left} mesaj hakkın kaldı · ` : ''}STUDYHERE AI hata yapabilir; programı her zaman kontrol et.</div>`;
     const body = document.getElementById('botBody'); if (body) body.scrollTop = body.scrollHeight;
   }
   async function openChat(prompt) {
     S.chat.open = true;
     const fab = document.querySelector('.bot-fab .tip'); if (fab) fab.remove();
     renderChat();
-    if (!S.chat.loaded) {
+    if (!S.chat.loaded && S.aiAllowed) {
       try { const r = await api('GET', '/api/ai/history'); S.chat.msgs = r.messages || []; S.chat.left = r.left; S.aiConfigured = r.aiConfigured; } catch (e) { /* boş geç */ }
       S.chat.loaded = true; renderChat();
     }
@@ -787,9 +980,9 @@
   function renderAuth(mode, info) {
     S.auth = Object.assign(S.auth, info || {});
     const brand = `<section class="auth-brand"><div class="auth-cd"><div><b data-cd="d">–</b><small>gün</small></div><div><b data-cd="h">–</b><small>saat</small></div><div><b data-cd="m">–</b><small>dakika</small></div><div><b data-cd="s">–</b><small>saniye</small></div></div>
-      <h1>YKS 2027 Ajandası</h1>
-      <p>Yapay zekâ koçunla sana özel program kur, her gün işaretle, netlerini grafiklerle takip et. TYT: 19 Haziran 2027.</p>
-      <ul><li>Ajanda AI: hedefini yaz, programın hocası ve videosuyla hazır</li><li>Günlük, haftalık, aylık görünüm ve soru sayacı</li><li>Bitmeyen görevler otomatik olarak sonraki günlere geçer</li><li>TYT ve AYT deneme net grafikleri, kişisel analiz</li></ul></section>`;
+      <h1 class="auth-logo">${LOGO}</h1>
+      <p>Kareli ajandan, kitaplığın, odak zamanlayıcın ve çalışma arkadaşların tek yerde. TYT: 19 Haziran 2027 · AYT: 20 Haziran 2027.</p>
+      <ul><li>Günlük, haftalık, aylık ajanda; saatleri ve molaları sen belirlersin</li><li>Kitaplığım ve Videolarım: kitabından ve listenden günlük görev</li><li>Odak zamanlayıcısı, çalışma odaları, deneme net grafikleri</li><li>STUDYHERE+: danışman, derece öğrencisi ya da yapay zekâ programını kursun</li></ul></section>`;
     let form = '';
     if (mode === 'login') form = `<form class="auth-card" data-form="login"><h2>Giriş yap</h2>
         <div class="field"><label for="lg-u">Kullanıcı adı</label><input id="lg-u" name="username" autocomplete="username" required value="${esc(S.auth.username || '')}"></div>
@@ -823,7 +1016,7 @@
         <button class="btn primary" type="submit">Şifreyi değiştir</button><p class="msg" data-msg hidden></p>
         <p class="switch"><button type="button" data-auth="login">Giriş ekranı</button></p></form>`;
     root.innerHTML = `<div class="auth">${brand}<section class="auth-form">${form}</section></div>`;
-    document.title = 'Giriş · YKS 2027 Ajandası';
+    document.title = 'Giriş · STUDYHERE';
     tick();
     const first = root.querySelector('.auth-card input:not([disabled])'); if (first) first.focus();
   }
@@ -866,8 +1059,8 @@
   }
   function setTheme(next) {
     document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('yks-theme', next); } catch (e) {}
-    renderShell(); route();
+    try { localStorage.setItem('sh-theme', next); } catch (e) {}
+    const y = window.scrollY; renderShell(); route(); window.scrollTo(0, y);
   }
   function enableTemplate(on) {
     S.program.template.enabled = on;
@@ -915,6 +1108,7 @@
   });
   document.addEventListener('keydown', e => {
     if (e.target.id === 'botIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(e.target.value); return; }
+    if (e.key === 'Escape' && document.getElementById('player')) { closePlayer(); return; }
     if (e.key === 'Escape') { const m = document.getElementById('userMenu'); if (m && !m.hidden) { m.hidden = true; return; } if (S.chat.open) { S.chat.open = false; renderChat(); } return; }
     if (!S.view || S.view.name !== 'day' || e.target.closest('input, textarea, select') || e.altKey || e.ctrlKey || e.metaKey) return;
     const d = clampDay(S.view.date || S.today), i = S.plan.byDate[d];
@@ -924,8 +1118,11 @@
   document.addEventListener('click', async e => {
     const menu = document.getElementById('userMenu');
     if (menu && !menu.hidden && !e.target.closest('#userMenu, [data-act="menu"]')) { menu.hidden = true; const b = document.querySelector('[data-act="menu"]'); if (b) b.setAttribute('aria-expanded', 'false'); }
-    const t = e.target.closest('button, a[data-act], [data-goday]');
+    if (e.target.id === 'player') { closePlayer(); return; }
+    const t = e.target.closest('button, a[data-act], a[data-play], [data-goday]');
     if (!t) return;
+    if (t.dataset.play != null) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); const f = findTask(t.dataset.play); openPlayer(t.getAttribute('href'), t.dataset.play, f ? f.t.title : t.textContent); return; }
+    if (t.dataset.themeSet) { setTheme(t.dataset.themeSet); return; }
     const st = S.progress;
     if (t.dataset.goday) { location.hash = '#gun/' + t.dataset.goday; return; }
     if (t.dataset.auth) { renderAuth(t.dataset.auth); return; }
@@ -938,7 +1135,6 @@
       save('progress'); rerender(); return;
     }
     if (t.dataset.weakDel != null) { S.profile.weakTopics.splice(Number(t.dataset.weakDel), 1); save('profile'); rebuild(); rerender(); return; }
-    if (t.dataset.quoteDel != null) { S.profile.quotes.splice(Number(t.dataset.quoteDel), 1); save('profile'); rerender(); return; }
     if (t.dataset.journalDel != null) { if (!twoStep(t, 'j' + t.dataset.journalDel, 'Sil?')) return; S.profile.journal.splice(Number(t.dataset.journalDel), 1); save('profile'); rerender(); return; }
     if (t.dataset.trackDel) { if (!twoStep(t, 'tr' + t.dataset.trackDel, '?')) return; S.program.tracks = S.program.tracks.filter(x => x.id !== t.dataset.trackDel); save('program'); rebuild(); rerender(); toast('Ders programdan çıkarıldı.'); return; }
     if (t.dataset.examRuleDel) { if (!twoStep(t, 'er' + t.dataset.examRuleDel, '?')) return; S.program.exams = S.program.exams.filter(x => x.id !== t.dataset.examRuleDel); save('program'); rebuild(); rerender(); return; }
@@ -951,7 +1147,12 @@
     if (!act) return;
     if (act === 'menu') { e.preventDefault(); const m = document.getElementById('userMenu'); m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); }
     else if (act === 'menu-close') { const m = document.getElementById('userMenu'); if (m) m.hidden = true; }
-    else if (act === 'theme') setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    else if (act === 'theme-next') { const cur = document.documentElement.getAttribute('data-theme'); const i = THEMES.findIndex(x => x[0] === cur); setTheme(THEMES[(i + 1) % THEMES.length][0]); }
+    else if (act === 'player-close') closePlayer();
+    else if (act === 'remote-exit') exitRemote();
+    else if (act === 'layout-edit') { S.layoutEdit = S.layoutEdit === t.dataset.date ? null : t.dataset.date; rerender(); const f = document.querySelector('form[data-form="layout"]'); if (f) f.scrollIntoView({ block: 'nearest' }); }
+    else if (act === 'layout-cancel') { S.layoutEdit = null; rerender(); }
+    else if (act === 'layout-reset') { const f = t.closest('form'); if (!twoStep(t, 'lr' + t.dataset.date, 'Emin misin? Tekrar tıkla')) return; resetLayout(t.dataset.date, f.elements.scope.value); }
     else if (act === 'chat') { e.preventDefault(); if (S.chat.open && !t.dataset.prompt) { S.chat.open = false; renderChat(); } else openChat(t.dataset.prompt); }
     else if (act === 'chat-close') { S.chat.open = false; renderChat(); }
     else if (act === 'chat-reset') {
@@ -1011,7 +1212,7 @@
       } else if (kind === 'verify') {
         busy(true);
         await api('POST', '/api/auth/verify', { username: S.auth.username, code: fd.code });
-        location.hash = '#bugun'; await boot(); toast('Hesabın doğrulandı. Ajanda AI ile programını kurarak başla!');
+        location.hash = '#bugun'; await boot(); toast('Hesabın doğrulandı. STUDYHERE AI ile programını kurarak başla!');
       } else if (kind === 'forgot') {
         busy(true);
         const r = await api('POST', '/api/auth/forgot', { username: fd.username });
@@ -1059,9 +1260,8 @@
         const v = (fd.topic || '').trim(); if (!v) return;
         if (!S.profile.weakTopics.includes(v)) S.profile.weakTopics.push(v);
         save('profile'); rebuild(); rerender();
-      } else if (kind === 'quote') {
-        const v = (fd.quote || '').trim(); if (!v) return;
-        S.profile.quotes.push(v); save('profile'); rerender();
+      } else if (kind === 'layout') {
+        saveLayout(form);
       } else if (kind === 'journal') {
         const v = (fd.text || '').trim(); if (!v) return;
         S.profile.journal.push({ date: S.today, text: v }); save('profile'); rerender();
@@ -1074,6 +1274,8 @@
         }
         if (n.examDate <= S.today) return showMsg(form, 'Sınav tarihi bugünden sonra olmalı.', 'err');
         Object.assign(S.settings, n); save('settings'); rebuild(); renderShell(); route(); toast('Ayarlar kaydedildi; program güncellendi.');
+      } else if (window.SH && SH.forms[kind]) {
+        busy(true); await SH.forms[kind](form, fd);
       } else if (kind === 'password') {
         busy(true);
         await api('POST', '/api/auth/password', { current: fd.current, next: fd.next });
@@ -1084,5 +1286,11 @@
     } finally { busy(false); }
   });
 
-  boot();
+  window.SH = {
+    S, Y, CH, CAT, dt, esc, r2, fmtMin, mmss, ICON, BOT_SVG, LOGO, ROLE_LABEL, SUBJ_LABEL, SUBJ_CLS, FIELDS, GRADES,
+    api, save, toast, flushAll, rebuild, renderShell, route, rerender, renderView, planDay, clampDay, speed, quoteFor, taskRow, blockHTML, findTask,
+    twoStep, showMsg, openPlayer, ytParse, enterRemote, exitRemote, applyData, avatarHTML, initials, examLines, cdBoxes, fmtLong, normLibrary, blockTopics,
+    views: VIEWS, forms: {}, profileCards, onShell: [],
+  };
+  document.addEventListener('DOMContentLoaded', boot);
 })();

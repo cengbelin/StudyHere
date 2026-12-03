@@ -1,4 +1,4 @@
-/* YKS 2027 programı üretici ve ilerleme (devretme) mantığı. Saf fonksiyonlar; DOM yok. */
+/* STUDYHERE program üretici ve ilerleme (devretme) mantığı. Saf fonksiyonlar; DOM yok. */
 (function () {
   'use strict';
   const D = window.YKS_DATA;
@@ -15,6 +15,7 @@
   const todayISO = () => { const n = new Date(); return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()); };
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const WD = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const WD3 = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
   const fmtDate = s => { const d = new Date(toUTC(s)); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
   const fmtShort = s => { const d = new Date(toUTC(s)); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()].slice(0, 3); };
 
@@ -357,7 +358,7 @@
   }
 
   // ---------- ilerleme durumu ----------
-  const emptyProgress = () => ({ v: 1, done: {}, counts: {}, carried: {}, extra: {}, hidden: {}, closed: {}, notes: {} });
+  const emptyProgress = () => ({ v: 1, done: {}, counts: {}, carried: {}, extra: {}, hidden: {}, closed: {}, notes: {}, focus: {} });
   function normalizeProgress(p) {
     const e = emptyProgress();
     if (!p || typeof p !== 'object') return e;
@@ -450,26 +451,62 @@
   }
 
   const QUOTES = [
-    'Bugün çözdüğün her soru, haziranda tanıdık gelecek bir soru.',
-    'Disiplin, motivasyon bittiğinde devreye giren şeydir.',
-    'Netler bir günde artmaz; her gün biraz artar.',
-    'Zor soru seni durdurmasın; işaretle, geç, sonra dön.',
-    'Yorgunluk geçer, pişmanlık kalır. Bugünü tamamla.',
-    'Matematik bir dil; ne kadar konuşursan o kadar akıcı olursun.',
-    'Kendini dünkü hâlinle kıyasla, başkasıyla değil.',
-    'Hedef büyükse plan küçük adımlardan oluşur. Sıradaki adım bu görev.',
-    'Yanlış defterin, en iyi soru bankan.',
-    'Deneme kötü geçtiyse veri topladın; iyi geçtiyse yöntem doğru.',
-    'Odak 25 dakika, mola 5 dakika. Tekrar.',
-    'Hayatta en hakiki mürşit ilimdir. — Mustafa Kemal Atatürk',
-    'Damlaya damlaya göl olur.',
-    'Bugün ertelediğin soru, sınavda karşına çıkacak.',
-    'Sıralama hayal değil; günlük toplam soru sayısının ortalamasıdır.',
-    'Başlamak için mükemmel olmak gerekmez; mükemmel olmak için başlamak gerekir.',
-    'Her paragraf seni bir saniye daha hızlandırır.',
-    'Az ama her gün, çok ama bazen den daha güçlüdür.',
-    'Telefon bekleyebilir. Hedefin bekleyemez.',
-    'Geride kaldıysan plan seni yakalar: kalanlar yarına taşındı, devam et.',
+    "Bugün çözdüğün her soru, sınav günü tanıdık gelecek bir soru.",
+    "Disiplin, motivasyon bittiğinde devreye giren şeydir.",
+    "Netler bir günde artmaz; her gün biraz artar.",
+    "Zor soru seni durdurmasın; işaretle, geç, sonra dön.",
+    "Yorgunluk geçer, pişmanlık kalır. Bugünü tamamla.",
+    "Matematik bir dil; ne kadar konuşursan o kadar akıcı olursun.",
+    "Kendini dünkü hâlinle kıyasla, başkasıyla değil.",
+    "Hedef büyükse plan küçük adımlardan oluşur. Sıradaki adım bu görev.",
+    "Yanlış defterin, en iyi soru bankan.",
+    "Deneme kötü geçtiyse veri topladın; iyi geçtiyse yöntem doğru.",
+    "Odak 25 dakika, mola 5 dakika. Tekrar.",
+    "Hayatta en hakiki mürşit ilimdir. — Mustafa Kemal Atatürk",
+    "Damlaya damlaya göl olur.",
+    "Bugün ertelediğin soru, sınavda karşına çıkacak.",
+    "Sıralama hayal değil; günlük çalışmanın ortalamasıdır.",
+    "Başlamak için mükemmel olmak gerekmez; mükemmel olmak için başlamak gerekir.",
+    "Her paragraf seni bir saniye daha hızlandırır.",
+    "Az ama her gün, çok ama bazen’den daha güçlüdür.",
+    "Telefon bekleyebilir. Hedefin bekleyemez.",
+    "Geride kaldıysan plan seni yakalar: kalanlar yarına taşındı, devam et.",
+    "Masaya oturmak işin yarısı. Diğer yarısı için kalemi al.",
+    "Bir saat odak, üç saat dağınık çalışmadan iyidir.",
+    "Bugünün görevi küçük görünebilir; haziranda büyük fark yaratır.",
+    "Unuttuğun konu kaybolmaz, tekrar ettiğin gün geri gelir.",
+    "Yavaş ilerlemek, hiç ilerlememekten hızlıdır.",
+    "Başaramadığın soru, sana ne çalışacağını söyleyen sorudur.",
+    "Kendine verdiğin sözü tut: bugünkü programı bitir.",
+    "Konfor alanı güzel ama orada net artmıyor.",
+    "Hata yapmaktan korkma; aynı hatayı tekrar yapmamaya çalış.",
+    "Bugün yorulduğun kadar sınav günü rahat edeceksin.",
+    "Sınav salonunda yalnız değilsin; bugünkü emeğin de yanında.",
+    "Her bitirdiğin test, kendine attığın bir imza.",
+    "Sadece bugünü kazan. Yarın da sadece yarını kazan.",
+    "Plan yapmak düşünmektir; planı uygulamak başarmaktır.",
+    "Kafan karışıksa yaz. Yazınca netleşir.",
+    "Bir konuyu anlamadıysan bir kez daha oku, bir kez daha çöz, bir kez daha sor.",
+    "Mola vermek pes etmek değil, şarj olmaktır.",
+    "Erken uyu, erken kalk, zihnin sana teşekkür etsin.",
+    "Su iç, nefes al, sonra sıradaki soruya geç.",
+    "Bir arkadaşına bir soruyu anlatabiliyorsan, o konuyu gerçekten biliyorsun.",
+    "Bugün bir konuyu bitir; yarın başka birini.",
+    "En zor kısım başlamaktı, onu yaptın.",
+    "Kimse seni senin kadar ileri taşıyamaz.",
+    "Küçük alışkanlıklar büyük sonuçlar doğurur.",
+    "Odaklandığın şey büyür.",
+    "Bugün kendinle yarış; dünkü rekorunu geç.",
+    "Bilgi paylaştıkça çoğalır. Çalışma odasında bir soruya yardım et.",
+    "Sınav bir gün; hazırlık her gün.",
+    "Her yanlış, bir sonraki doğrunun habercisi.",
+    "Yorulduğunda dinlen, ama bırakma.",
+    "Çalışmak yetenekten daha çok şey başarır.",
+    "Bugün yaptığın tekrar, unutmanın önündeki duvardır.",
+    "Hedefini her sabah bir kez daha hatırla.",
+    "Zaman yönetimi aslında dikkat yönetimidir.",
+    "Program seni yormak için değil, yolunu aydınlatmak için var.",
+    "Gerçek ilerleme sessizdir; sonuç gelince herkes duyar.",
   ];
 
   // ---------- kişisel program (yapay zekâ + kullanıcı) ----------
@@ -487,19 +524,99 @@
     }
     return null;
   }
+  // ---------- saat ve mola düzeni (kullanıcı düzenler) ----------
+  // Kural kapsamı: 'all' (her gün), 'wd0'..'wd6' (haftanın o günü), 'YYYY-MM-DD' (yalnızca o gün). Öncelik: gün > haftanın günü > her gün.
+  const blockId = b => (b.brk ? 'brk' : b.key) + '@' + (b.time || '');
+  const okTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
+  const okScope = x => x === 'all' || /^wd[0-6]$/.test(x || '') || /^\d{4}-\d{2}-\d{2}$/.test(x || '');
+  function normLayout(l) {
+    const e = { rules: [], breaks: [] };
+    if (!l || typeof l !== 'object') return e;
+    e.rules = (Array.isArray(l.rules) ? l.rules : []).filter(r => r && okScope(r.scope) && typeof r.match === 'string').slice(-800)
+      .map(r => ({ scope: r.scope, match: r.match.slice(0, 80), time: okTime(r.time) ? r.time : undefined, title: r.title ? String(r.title).slice(0, 60) : undefined, off: r.off ? true : undefined }));
+    e.breaks = (Array.isArray(l.breaks) ? l.breaks : []).filter(b => b && okScope(b.scope) && okTime(b.time)).slice(-300)
+      .map(b => ({ id: String(b.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 16) || Math.random().toString(36).slice(2, 8), scope: b.scope, time: b.time, title: String(b.title || 'Mola').slice(0, 60) }));
+    return e;
+  }
+  function applyLayout(d, blocks, layout) {
+    const wd = 'wd' + dow(d);
+    const rules = layout.rules;
+    const pick = id => rules.length ? (rules.find(r => r.scope === d && r.match === id) || rules.find(r => r.scope === wd && r.match === id) || rules.find(r => r.scope === 'all' && r.match === id)) : null;
+    const out = [];
+    for (const b of blocks) {
+      const id = blockId(b), r = pick(id);
+      if (r && r.off && b.brk) continue;
+      out.push(Object.assign({}, b, { lid: id, time0: b.time, title0: b.title }, r && r.time ? { time: r.time } : null, r && r.title ? { title: r.title } : null));
+    }
+    for (const x of layout.breaks) if (x.scope === 'all' || x.scope === d || x.scope === wd) {
+      const id = 'add' + x.id + '@', r = pick(id);
+      if (r && r.off) continue;
+      out.push({ brk: true, time: (r && r.time) || x.time, title: (r && r.title) || x.title, lid: id, addId: x.id, addScope: x.scope, time0: x.time, title0: x.title });
+    }
+    return out.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  }
+
+  // ---------- kitaplık: soru görevlerine kullanıcının kendi kitabını yaz ----------
+  const hashStr = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
+  const topicShort = t => String(t || '').split(' – ')[0].split(': ')[0].replace(/\s+\d+$/, '').replace(/\s*\((kitaptan|\d+\/\d+)\)$/, '').trim();
+  function bookify(days, library) {
+    const books = ((library && library.books) || []).filter(b => b && b.title && b.inPlan !== false);
+    if (!books.length) return;
+    const by = {};
+    for (const b of books) { const k = SUBJ_STAT[b.subject] || 'mix'; (by[k] = by[k] || []).push(b); }
+    const LV = { mat: 'Matematik', geo: 'Geometri', fiz: 'Fizik', kim: 'Kimya', bio: 'Biyoloji', tur: 'Türkçe', sos: 'Sosyal' };
+    for (const day of days) for (const blk of day.blocks) {
+      if (blk.brk || !blk.tasks || !blk.tasks.some(t => t.kind === 'soru')) continue;
+      const hay = (blk.tag || '') + ' ' + (blk.lvl || '') + ' ' + (blk.title || '');
+      const lvl = /AYT/.test(hay) && !/TYT/.test(hay) ? 'AYT' : /TYT/.test(hay) && !/AYT/.test(hay) ? 'TYT' : '';
+      const firstVid = blk.tasks.find(t => (t.kind === 'video' || t.kind === 'book') && !t.opt);
+      const topic = topicShort(blk.topic && !blk.own ? blk.topic : firstVid ? firstVid.title : (blk.own ? blk.topic : ''));
+      blk.tasks = blk.tasks.map((t, i) => {
+        if (t.kind !== 'soru' || t.bookId) return t;
+        let cand = by[t.subj] || [];
+        if (!cand.length) return t;
+        if (lvl) { const m = cand.filter(b => !b.level || b.level === 'Genel' || b.level === 'TYT-AYT' || b.level === lvl); if (!m.length) return t; cand = m; }
+        const w = norm(t.title).split(' ')[0];
+        if (w && w !== 'soru') { const m = cand.filter(b => norm(b.title).includes(w.slice(0, 6))); if (m.length) cand = m; else if (w === 'paragraf' || w === 'problem') return t; }
+        const bk = cand[hashStr(day.date + (blk.key || '') + i) % cand.length];
+        const generic = /^soru çözümü$/i.test(t.title);
+        const title = (generic ? (topic ? topic + ' soruları' : (LV[t.subj] || 'Karma') + ' soruları') : t.title.replace(/^Devreden: /, '')) + ' — ' + bk.title;
+        return Object.assign({}, t, { title, sub: 'Kitaplığından' + (bk.publisher ? ' · ' + bk.publisher : '') + (bk.kind ? ' · ' + bk.kind : ''), bookId: bk.id });
+      });
+    }
+  }
+
   function normProgram(p, today) {
-    const e = { v: 2, name: '', start: today, template: { enabled: false }, restWeekdays: [], tracks: [], exams: [], oneoffs: {} };
+    const e = { v: 2, name: '', start: today, template: { enabled: false }, restWeekdays: [], tracks: [], exams: [], oneoffs: {}, layout: normLayout(null), ready: '' };
     if (!p || typeof p !== 'object') return e;
     return {
       v: 2, name: p.name || '', start: p.start || today, template: { enabled: !!(p.template && p.template.enabled) },
       restWeekdays: p.restWeekdays || [], tracks: Array.isArray(p.tracks) ? p.tracks : [], exams: Array.isArray(p.exams) ? p.exams : [],
-      oneoffs: p.oneoffs && typeof p.oneoffs === 'object' ? p.oneoffs : {},
+      oneoffs: p.oneoffs && typeof p.oneoffs === 'object' ? p.oneoffs : {}, layout: normLayout(p.layout), ready: typeof p.ready === 'string' ? p.ready : '',
     };
+  }
+  function expandVideoTrack(t, occ, push) {
+    const vids = (t.videos || []).filter(v => v && v.v);
+    const N = occ.length, V = vids.length;
+    if (!N || !V) return;
+    const per = Math.max(1, Number(t.perDay) || Math.ceil(V / N));
+    const chunks = occ.map(() => []);
+    if (per * N >= V) vids.forEach((v, i) => chunks[Math.floor(i / per)].push(v));
+    else vids.forEach((v, i) => chunks[Math.floor(i * N / V)].push(v));
+    const cls = SUBJ_CLASS[t.subject] || 'rut';
+    occ.forEach((d, k) => {
+      if (!chunks[k].length) return;
+      const tasks = chunks[k].map(v => ({ key: 'uv:' + t.id + ':' + v.v, kind: 'video', title: v.title || 'Video', min: Math.max(1, Number(v.min) || 15), subj: SUBJ_STAT[t.subject] || 'mix', sub: (t.channel || t.title) + ' · Videolarım', carry: true,
+        url: 'https://www.youtube.com/watch?v=' + v.v + (t.listId ? '&list=' + t.listId : '') }));
+      if (t.questions) tasks.push({ key: 's:' + d + ':tr-' + t.id + ':0', kind: 'soru', title: 'Videodan sonra soru çözümü', target: t.questions, sub: t.source || 'Konu testi', perQ: 1.5, subj: SUBJ_STAT[t.subject] || 'mix', carry: true });
+      push(d, { key: 'tr-' + t.id, time: t.time, title: t.title, cls, tasks, lvl: 'Video', topic: [...new Set(chunks[k].map(v => topicShort(v.topic || v.title)))].slice(0, 4).join(' · '), own: true });
+    });
   }
   function expandTrack(t, push, lastStudy) {
     const to = t.to > lastStudy ? lastStudy : t.to;
     const occ = [];
     for (let d = t.from; d <= to; d = addDays(d, 1)) if ((t.weekdays || []).includes(dow(d))) occ.push(d);
+    if (t.videos) return expandVideoTrack(t, occ, push);
     const topics = t.topics || [];
     const N = occ.length, L = topics.length;
     const sess = occ.map(() => []);
@@ -527,13 +644,14 @@
         const tp = topics[x.ti];
         const known = t.lists ? findKnown(t.lists, tp.name) : null;
         const part = x.n > 1 ? ` (${x.j + 1}/${x.n})` : '';
+        if (t.bookId) { tasks.push({ key: `tk:${t.id}:${d}:${i}`, kind: 'task', title: `${tp.name}${part} — ${t.title}`, min: Math.round(videoMin / parts.length), carry: true, url: null, sub: 'Kitaplığından: konu özetini oku, konu testlerini sırayla çöz' }); return; }
         tasks.push({ key: `tk:${t.id}:${d}:${i}`, kind: 'task', title: tp.name + part, min: Math.round(videoMin / parts.length), carry: true,
           url: known || ytSearch(`${t.teacher || ''} ${t.title} ${tp.name}`),
           sub: known ? `Konu videosu · ${t.teacher}` : `YouTube’da ara${t.teacher ? ' · ' + t.teacher : ''}` });
       });
       if (!parts.length) tasks.push({ key: `tk:${t.id}:${d}:r`, kind: 'task', title: L ? 'Tekrar: geçmiş konulardan karma çalışma' : (t.note || `${t.title} çalışması`), min: videoMin, carry: false,
         url: !L && t.teacher ? ytSearch(`${t.teacher} ${t.title}`) : null, sub: L ? 'Yanlış defterini ve özetleri oku' : (t.teacher ? `Önerilen hoca: ${t.teacher}` : '') });
-      if (t.questions) tasks.push({ key: `s:${d}:tr-${t.id}:0`, kind: 'soru', title: 'Soru çözümü', target: t.questions, sub: t.source || 'Soru bankası', perQ: Math.max(0.6, (t.minutes - videoMin) / t.questions), subj: SUBJ_STAT[t.subject] || 'mix', carry: true });
+      if (t.questions) tasks.push({ key: `s:${d}:tr-${t.id}:0`, kind: 'soru', title: t.bookId && parts.length ? topics[parts[0].ti].name + ' soruları — ' + t.title : 'Soru çözümü', bookId: t.bookId || undefined, target: t.questions, sub: t.source || 'Soru bankası', perQ: Math.max(0.6, (t.minutes - videoMin) / t.questions), subj: SUBJ_STAT[t.subject] || 'mix', carry: true });
       push(d, { key: 'tr-' + t.id, time: t.time, title: t.title, cls, tasks, lvl: t.teacher || '', topic: parts.map(x => topics[x.ti].name).join(' · ') || (t.note || ''), own: true });
     });
   }
@@ -563,7 +681,7 @@
       { key: 'sinav', time: '10:15', title: isT ? 'TYT – YKS 1. oturum' : 'AYT – YKS 2. oturum', cls: 'den', tasks: [{ key: `k:${d}:sinav`, kind: 'task', title: isT ? 'TYT sınavı (165 dk)' : 'AYT sınavı (180 dk)', min: isT ? 165 : 180, sub: 'Kolaydan zora git, işaretlemeyi bölüm sonlarında yap. Başarılar!', carry: false }] },
     ];
   }
-  function buildPlan(programIn, settingsIn, profileIn, today) {
+  function buildPlan(programIn, settingsIn, profileIn, today, library) {
     const s = Object.assign({}, DEFAULTS, settingsIn || {});
     const program = normProgram(programIn, today);
     const exam = s.examDate, ayt = addDays(exam, 1), lastStudy = addDays(exam, -1);
@@ -593,16 +711,18 @@
       }
       const ph = td ? { n: td.phase, name: td.phaseName } : d >= exam ? { n: 5, name: 'Sınav' } : (hasOwn || mine.length) ? { n: 1, name: program.name || 'Kişisel program' } : { n: 0, name: 'Program boş' };
       const ownTag = (mine.find(b => b.tag) || {}).tag;
+      blocks = applyLayout(d, blocks, program.layout);
       days.push({ date: d, phase: ph.n, phaseName: ph.name, sunday: dow(d) === 0, w: Math.floor(diffDays(w0, d) / 7) + 1, blocks, tag: td && td.tag ? td.tag : ownTag || (d === exam ? 'TYT Sınavı' : d === ayt ? 'AYT Sınavı' : '') });
     }
     const phases = tpl ? tpl.phases : [{ n: 1, name: program.name || 'Kişisel program', from: start, to: lastStudy }, { n: 5, name: 'Sınav', from: exam, to: ayt }];
+    bookify(days, library);
     const byDate = Object.fromEntries(days.map((x, i) => [x.date, i]));
     return { days, byDate, phases, settings: s, exam, ayt, lastStudy, start, template: !!tpl, program, empty: !tpl && !hasOwn && !Object.values(program.oneoffs).some(l => (l || []).length) };
   }
 
   window.YKS = Object.assign(window.YKS || {}, {
-    buildPlan, normProgram, ytSearch, SUBJ_CLASS,
-    LISTS, QUEUES, TOPICS, SOSYAL, SUBJ, DEFAULTS, INTENSITY, QUOTES, MONTHS, WD,
+    buildPlan, normProgram, normLayout, blockId, topicShort, hashStr, ytSearch, SUBJ_CLASS, SUBJ_STAT, findKnown,
+    LISTS, QUEUES, TOPICS, SOSYAL, SUBJ, DEFAULTS, INTENSITY, QUOTES, MONTHS, WD, WD3,
     date: { pad, addDays, dow, diffDays, mondayOf, todayISO, fmtDate, fmtShort, toUTC },
     generate, emptyProgress, normalizeProgress, dayTasks, planTasks, isComplete, solvedOf, dayStats, processCarry, doneBaseSet, completeBaseSet, countable,
   });

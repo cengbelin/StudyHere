@@ -1,25 +1,23 @@
-# YKS 2027 Ajandası
+# STUDYHERE
 
-Sınav gününe (TYT 19 Haziran 2027, AYT 20 Haziran 2027) kadar günlük çalışma programı, deneme net takibi ve kişisel analiz sitesi.
+STUDY**HERE** · PRINT**HERE**: kareli kâğıt hissi veren, pembe-mavi bir çalışma ajandası. TYT ve AYT (Sayısal, Eşit Ağırlık, Sözel, Dil) için başladı ama her türlü sınav ve ders çalışma düzeni için kullanılabilir.
 
 ## Neler var
 
-- **Ajanda AI (sağ alttaki sohbet balonu):** Öğrenci hedefini yazar (ne, ne zamana kadar, günde kaç saat). Asistan kişisel programı kurar, her derse katalogdaki hocalardan birini önerir ve doğrudan ajandaya ekler. Sonradan "haftaya 2 deneme ekle", "programımı hafiflet" gibi isteklerle düzenlenir. Claude API (`claude-opus-5-5`) kullanır; reddedilen isteklerde sunucu tarafı yedek model (`fallbacks: "default"`) açıktır.
-- **Video önerileri:** `public/js/catalog.js` içindeki hoca kataloğu. Oynatma listesi bilinen hocalar (Eyüp Boncuk, Kenan Kara, Özcan Aykın, Görkem Şahin, Dr. Biyoloji, Aker Kartal) için konunun tam videosuna, diğerleri için YouTube aramasına bağlanır; yapay zekâ bağlantı uydurmaz.
-- **Boş başlangıç:** Her yeni kullanıcı boş ajandayla başlar. İsterse tek tıkla hazır “YKS 2027 Sayısal Derece Programı”nı yükler.
-- **Canlı geri sayım:** TYT’ye (19 Haziran 2027, 10:15) gün, saat, dakika ve saniye olarak.
-- **Gündüz ve gece modu**, sağ üstte fotoğraflı profil menüsü, detaylı profil (okul, sınıf, alan, şehir, hedefler, çalışma düzeni).
-- **Üyelik:** Kayıt → e-postaya 6 haneli doğrulama kodu → kullanıcı adı + şifre ile giriş. Şifremi unuttum (e-posta kodu ile sıfırlama), şifre değiştirme.
-- **Program (201 gün):**
-  - *Konu Kampı* (2 Ara – 28 Şub): Gönderdiğin 9 oynatma listesindeki 897 ders günlere dağıtıldı. TYT Fizik ve TYT Sosyal kitaptan.
-  - *Pekiştirme* (1 Mar – 30 Nis): Her gün TYT Mat + AYT Mat + Geometri + 2 AYT Fen + TYT Fen + Türkçe + Sosyal konu tekrarı. Hafta içi her akşam branş denemesi. Cumartesi TYT, pazar AYT genel deneme.
-  - *Deneme Kampı* (1 May – 12 Haz): Haftada 4 genel deneme (Salı ve Cumartesi TYT, Çarşamba ve Pazar AYT), Pazartesi ve Perşembe branş günü, Cuma zayıf konu günü. Zayıf konular Profilim sayfasındaki listeden gelir.
-  - *Son Hafta* (13–18 Haz): İki son prova, hafif tekrar, uyku düzeni, sınav hazırlığı.
-- **Devretme:** Gece yarısı ya da “Günü kapat” ile bitmeyen görevler sonraki günlere dağıtılır. Videolar günde en fazla 75 dk (pazar 180 dk) ek yük olacak şekilde yayılır. Soru açığı bir kez devreder.
-- **Soru sayacı:** Soru görevlerinin yanındaki kutuya çözdüğün sayıyı yazınca günün toplamı anında güncellenir. Hedefe ulaşınca görev kendiliğinden işaretlenir.
-- **Görünümler:** Günlük, haftalık, aylık.
-- **Denemeler:** Ayrı TYT ve AYT sayfaları. Doğru ve yanlış girilir, net otomatik hesaplanır. Toplam ve bölüm grafikleri, hedef çizgisi ve hata türü analizi var.
-- **Profilim:** Ad, soyad, e-posta, hedef üniversite ve bölüm, hedef sıralama ve netler, otomatik kişisel analiz, zayıf konular, güçlü yönler, haftalık günlük, motivasyon sözleri, program ayarları.
+- **Ajanda:** Günlük, haftalık ve aylık görünüm. Haftalık görünümde günlerin altında çalışılan konular yazar (ör. Pazartesi: Sözcükte Anlam, Trigonometri, Basit Makineler) ve haftanın tüm konuları programın altında listelenir.
+- **Saat ve mola düzeni:** Gün sayfasındaki “Saatleri düzenle” ile blok saatleri, mola saatleri ve mola adları değiştirilir. Değişiklik yalnızca o güne, haftanın o gününe ya da her güne uygulanabilir; yeni mola eklenebilir.
+- **Kaynaklarım**
+  - *Kitaplığım:* Kitaplar ders ders rafa dizilir. “+ Kitap ekle” ile adı yazılan kitabın kapağını ve konu listesini yapay zekâ bulur (Google Books + web araması). “Programa ekle” ile kitabın konuları seçilen günlere dağıtılır: “Trigonometri (1/2) — 345 AYT Matematik: konu özetini oku, testleri çöz”. Günlük soru görevlerine de kitabın adı yazılır.
+  - *Videolarım:* YouTube video ya da oynatma listesi bağlantısı yapıştırılır; videolar okunur, yapay zekâ ders ve konulara ayırır, günde kaç video izleneceğini önerir. Programdaki videolar site içinde açılır, “İzledim” ile işaretlenir.
+  - *Hazır programlar:* TYT + AYT Sayısal, Eşit Ağırlık, Sözel ve TYT + YDT Dil için günde yaklaşık 3 saatlik basit programlar. Ayrıca video listeli yoğun “Sayısal Derece Programı”.
+- **Odak:** Saat, zamanlayıcı (25+5, 50+10, 90+15 ya da özel) ve kronometre. Dönen motivasyon sözleri, ekranın altında saate göre programdaki o anki madde ve seçilen görev, tam ekran, ekranın kapanmasını önleme, odak süresi kaydı.
+- **Çalışma odası:** Ders ve konu seçilir, aynı konuyu çalışan en fazla 4 kişiyle aynı odaya eşleşilir. Sohbet, fotoğraflı soru paylaşma, soruyu yanıtlama ve “çözüldü” işaretleme, uygunsuz mesajı bildirme.
+- **STUDYHERE+:** Ücretsiz destek paketi (ajanda, kitaplık, hazır programlar, deneme analizleri; her şey kullanıcının kontrolünde) ve 3 paket: Uzman Danışman, Derece Öğrencisi, Yapay Zekâ Asistanı. Paket onaylanınca koç öğrencinin hesabını açıp programını uzaktan düzenler. Danışman ve derece öğrencisi hesaplarının kendi profil sayfası ve “Öğrencilerim” sayfası vardır.
+- **Yönetim paneli:** Paket başvurularını onaylama, rol verme (danışman / derece öğrencisi), doğrudan paket tanımlama, çalışma odası bildirimleri. Ödeme sistemi henüz bağlı değil; ödeme alındıktan sonra başvuru panelden onaylanır.
+- **Denemeler:** Ayrı TYT ve AYT sayfaları, net hesabı, grafikler, hata türü analizi.
+- **Profilim:** Kişisel bilgiler, hedefler, bu haftanın özeti (soru, görev, odak, seri), paket ve koç kartı, TYT ve AYT sınav tarihleri, günün sözü (sözleri site seçer), haftalık günlük, kağıt teması.
+- **Kağıt temaları:** Beyaz kağıt, saman kağıdı, siyah kağıt.
+- **Üyelik:** Kayıt → e-postaya 6 haneli doğrulama kodu → giriş. Şifremi unuttum, şifre değiştirme.
 
 ## Çalıştırma (kendi bilgisayarında)
 
@@ -42,11 +40,12 @@ Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyas
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **Önerilen e-posta yöntemi.** Site sahibinin Gmail hesabı Google OAuth ile bağlanır (`/admin/eposta`); doğrulama kodları Gmail API ile o hesaptan gider. HTTPS kullandığı için Render'da da çalışır. |
 | `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER` | Yerelde bağlanan Gmail hesabını canlıya taşır. Değerleri `node scripts/gmail-token.js` verir. Gizli tutulmalı. |
 | `NODE_ENV=production` | Canlı mod: doğrulama kodları hiçbir zaman loglara yazılmaz; e-posta ayarı yoksa kayıt güvenli bir hatayla durur. `render.yaml` bunu ayarlar. |
-| `ADMIN_USERNAMES` | İsteğe bağlı. Canlı sitede `/admin/eposta` sayfasını bu kullanıcı adlarına açar. Tanımlanmazsa sayfa canlıda tamamen kapalıdır (önerilen). |
-| `MAIL_FROM` | E-postalarda görünen gönderen adı, ör. `YKS 2027 Ajandası <adres@gmail.com>`. |
+| `ADMIN_USERNAMES` | Canlı sitede yönetim panelini (paket onayları, roller, bildirimler) ve `/admin/eposta` sayfasını bu kullanıcı adlarına açar. Tanımlanmazsa canlıda kimse yönetici olmaz; paketleri onaylamak için kendi kullanıcı adını yaz. Yerelde bilgisayarın sahibi zaten yöneticidir. |
+| `MAIL_FROM` | E-postalarda görünen gönderen adı, ör. `STUDYHERE <adres@gmail.com>`. |
 | `BREVO_API_KEY` | Alternatif: Brevo ile gönderim. |
 | `SMTP_*` | Gmail uygulama şifresiyle gönderim. Yalnızca kendi bilgisayarında çalışır; Render ve Railway SMTP portlarını engeller. |
-| `ANTHROPIC_API_KEY` | Ajanda AI sohbetini açar. console.anthropic.com’dan alınır, kullanım kadar ücretlidir. Yoksa sohbet balonu “henüz ayarlanmadı” der, site geri kalanıyla çalışır. |
+| `ANTHROPIC_API_KEY` | STUDYHERE AI sohbetini, kitap kapağı aramasını ve video analizini açar. Sohbet yalnızca Yapay Zekâ paketi olanlara (ve koçlara, yöneticilere) açıktır. console.anthropic.com’dan alınır, kullanım kadar ücretlidir. Yoksa sohbet balonu “henüz ayarlanmadı” der, site geri kalanıyla çalışır. |
+| `YOUTUBE_API_KEY`, `GOOGLE_BOOKS_API_KEY` | İsteğe bağlı. YouTube anahtarı uzun oynatma listelerini eksiksiz okur; yoksa sayfanın ilk 100 videosu okunur. |
 | `AI_MODEL`, `AI_DAILY_LIMIT` | İsteğe bağlı: model (varsayılan `claude-opus-5-5`) ve kullanıcı başına günlük mesaj sınırı (varsayılan 40). |
 | `COOKIE_SECURE=1`, `TRUST_PROXY=1` | HTTPS arkasında yayınlanınca (Render bunları `render.yaml` ile ayarlar). |
 
@@ -70,7 +69,7 @@ Gmail kişisel hesaplarda günde yaklaşık 500 e-posta gönderebilir.
 3. **Anthropic:** console.anthropic.com → hesap aç → kredi yükle → *API Keys* bölümünden anahtar oluştur (`sk-ant-` ile başlar).
 4. **Gmail değerleri:** Proje klasöründe `node scripts/gmail-token.js` çalıştır. Çıkan `GMAIL_REFRESH_TOKEN` ve `GMAIL_SENDER` değerlerini not et (gizli).
 5. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şunları ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER` ve `ANTHROPIC_API_KEY`.
-6. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır ve doğrulama kodları ilk andan itibaren e-postayla gider. Yönetici sayfası canlıda kapalı kalır.
+6. Kurulum bitince site `https://<servis-adın>.onrender.com` gibi bir adreste açılır ve doğrulama kodları ilk andan itibaren e-postayla gider. Yönetici sayfası canlıda kapalı kalır.
 7. **Google uygulamasını yayınla:** Google Auth Platform → Branding'e sitenin adresini ve `/gizlilik.html` sayfasını yaz, Audience'tan **Publish app** de. Sonra yerelde Gmail'i bir kez daha bağla ve 4. adımdaki değerleri Render'da güncelle (test modundaki bağlantı 7 günde sona erer).
 
 Ücretsiz Render servisi 15 dakika kullanılmayınca uyur. Uykudan sonraki ilk açılış yaklaşık 1 dakika sürer, sonra normal hızda çalışır. Veriler Turso'da durduğu için uyku ya da yeniden yükleme veri kaybettirmez.

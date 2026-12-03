@@ -31,6 +31,12 @@ services:
       - key: GMAIL_SENDER
         sync: false
       - key: MAIL_FROM
-        value: "YKS 2027 Ajandası <noreply@example.com>"
+        value: "STUDYHERE <noreply@example.com>"
       - key: ANTHROPIC_API_KEY
+        sync: false
+      # İsteğe bağlı: YouTube Data API anahtarı (uzun oynatma listelerini eksiksiz okur). Yoksa sayfa okuma yöntemi kullanılır.
+      - key: YOUTUBE_API_KEY
+        sync: false
+      # İsteğe bağlı: canlıda yönetim panelini (paket onayları, roller) açacak kullanıcı adları, virgülle.
+      - key: ADMIN_USERNAMES
         sync: false
