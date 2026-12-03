@@ -996,7 +996,11 @@
       if (kind === 'login') {
         busy(true);
         const r = await api('POST', '/api/auth/login', { username: fd.username, password: fd.password });
-        if (r.needVerify) { renderAuth('verify', { username: r.username, emailMasked: r.emailMasked, mailSent: r.mailSent }); return; }
+        if (r.needVerify) {
+          renderAuth('verify', { username: r.username, emailMasked: r.emailMasked, mailSent: r.mailSent });
+          if (r.reused) showMsg(root.querySelector('form'), 'Daha önce gönderilen kod hâlâ geçerli; onu kullan. Gelmediyse “Kodu tekrar gönder”e bas.', 'ok');
+          return;
+        }
         boot();
       } else if (kind === 'register') {
         if (fd.password !== fd.password2) return showMsg(form, 'Şifreler aynı değil.', 'err');

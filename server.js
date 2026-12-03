@@ -244,8 +244,11 @@ const routes = {
     const user = await q.userByName(username);
     if (!user || !(await checkPassword(password, user.pass_hash))) return send(res, 401, { error: 'Kullanıcı adı veya şifre hatalı.' });
     if (!user.verified) {
-      const r = await issueCode(user, 'verify');
-      return send(res, 200, { needVerify: true, username: user.username, emailMasked: maskEmail(user.email), mailSent: !!r.mailSent, wait: r.wait || 0 });
+      // Hâlâ geçerli bir kod varsa yenisini üretme: aksi hâlde her giriş denemesi elindeki kodu geçersiz kılar.
+      const existing = await q.getCode(user.id, 'verify');
+      const stillValid = existing && existing.expires_at > now() && existing.attempts < 5;
+      const r = stillValid ? { mailSent: mailConfigured() } : await issueCode(user, 'verify');
+      return send(res, 200, { needVerify: true, username: user.username, emailMasked: maskEmail(user.email), mailSent: !!r.mailSent, wait: r.wait || 0, reused: !!stillValid });
     }
     await startSession(req, res, user);
     send(res, 200, { ok: true, user: publicUser(user) });
