@@ -71,7 +71,7 @@
     catch (e) { if (e.status === 401) renderAuth('login'); else root.innerHTML = `<div class="wrap"><p class="msg err">Sunucuya ulaşılamadı: ${esc(e.message)}</p></div>`; }
   }
   function onLogin(me) {
-    S.user = me.user; S.mailConfigured = me.mailConfigured; S.aiConfigured = !!me.aiConfigured;
+    S.user = me.user; S.mailConfigured = me.mailConfigured; S.aiConfigured = !!me.aiConfigured; S.isAdmin = !!me.isAdmin;
     const d = me.data || {};
     S.progress = Y.normalizeProgress(d.progress);
     S.profile = Object.assign(defaultProfile(), d.profile || {});
@@ -145,6 +145,7 @@
             <div class="who"><b>${esc(S.user.firstName + ' ' + S.user.lastName)}</b><span>@${esc(S.user.username)}</span></div>
             <a href="#profil" data-act="menu-close">${ICON.user} Profilim</a>
             <a href="#profil/ayarlar" data-act="menu-close">${ICON.gear} Program ayarları</a>
+            ${S.isAdmin ? `<a href="/admin/eposta">${ICON.send} E-posta ayarları (yönetici)</a>` : ''}
             <button type="button" data-act="theme">${theme === 'dark' ? ICON.sun + ' Gündüz modu' : ICON.moon + ' Gece modu'}</button>
             <button type="button" data-act="logout">${ICON.out} Çıkış yap</button>
           </div>

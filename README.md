@@ -39,20 +39,35 @@ Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyas
 | Değişken | Ne işe yarar |
 |---|---|
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Verileri Turso bulut veritabanında tutar (Render için gerekli). |
-| `BREVO_API_KEY`, `MAIL_FROM` | Doğrulama kodlarını Brevo ile e-postaya gönderir. Bulutta çalışan yöntem bu. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **Önerilen e-posta yöntemi.** Site sahibinin Gmail hesabı Google OAuth ile bağlanır (`/admin/eposta`); doğrulama kodları Gmail API ile o hesaptan gider. HTTPS kullandığı için Render'da da çalışır. |
+| `ADMIN_USERNAMES` | Canlı sitede `/admin/eposta` sayfasına girebilecek kullanıcı adları (virgülle). Yerelde (localhost) gerekmez. |
+| `MAIL_FROM` | E-postalarda görünen gönderen adı, ör. `YKS 2027 Ajandası <adres@gmail.com>`. |
+| `BREVO_API_KEY` | Alternatif: Brevo ile gönderim. |
 | `SMTP_*` | Gmail uygulama şifresiyle gönderim. Yalnızca kendi bilgisayarında çalışır; Render ve Railway SMTP portlarını engeller. |
 | `ANTHROPIC_API_KEY` | Ajanda AI sohbetini açar. console.anthropic.com’dan alınır, kullanım kadar ücretlidir. Yoksa sohbet balonu “henüz ayarlanmadı” der, site geri kalanıyla çalışır. |
 | `AI_MODEL`, `AI_DAILY_LIMIT` | İsteğe bağlı: model (varsayılan `claude-opus-5-5`) ve kullanıcı başına günlük mesaj sınırı (varsayılan 40). |
 | `COOKIE_SECURE=1`, `TRUST_PROXY=1` | HTTPS arkasında yayınlanınca (Render bunları `render.yaml` ile ayarlar). |
 
-## İnternette yayınlama: Render (ücretsiz) + Turso + Brevo
+## Doğrulama e-postaları: Gmail + Google OAuth
+
+1. [Google Cloud](https://console.cloud.google.com/projectcreate)'da bir proje aç ve **Gmail API**'yi etkinleştir.
+2. **Google Auth Platform** (OAuth izin ekranı): uygulama adı ve destek e-postası ver, kitle **Harici**. Sonra uygulamayı **Yayınla** (In production). Yayınlanmazsa bağlantı 7 günde sona erer.
+3. **İstemciler → İstemci oluştur:** tür **Web uygulaması**. Yetkili yönlendirme URI'lerine şunları ekle:
+   - `http://localhost:3000/oauth/google/callback`
+   - `https://<render-adresin>.onrender.com/oauth/google/callback` (yayına alınca)
+4. Çıkan istemci kimliğini ve gizli anahtarı `.env` dosyasına `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` olarak yaz; sunucuyu yeniden başlat.
+5. `http://localhost:3000/admin/eposta` → **Google ile bağlan** → Gmail hesabını seç → "e-posta gönder" iznini onayla. Uygulama Google tarafından doğrulanmadığı için uyarı çıkarsa **Gelişmiş → (uygulama adı) sayfasına git** de.
+6. Aynı sayfadan **test e-postası** gönder. Artık her yeni üyenin kodu e-postasına gider.
+
+Gmail kişisel hesaplarda günde yaklaşık 500 e-posta gönderebilir.
+
+## İnternette yayınlama: Render (ücretsiz) + Turso
 
 1. **Turso:** turso.tech → hesap aç → yeni veritabanı (bölge: Frankfurt) → veritabanı sayfasından **URL** (`libsql://...`) ve **token** al.
-2. **Brevo:** brevo.com → hesap aç → *Senders* bölümünde gönderici e-posta adresini ekleyip doğrula → *SMTP & API → API Keys* bölümünden anahtar oluştur.
-3. **GitHub:** Bu klasörü özel (private) bir depoya gönder. `.env` ve `data/` gönderilmez.
-4. **Anthropic:** console.anthropic.com → hesap aç → kredi yükle → *API Keys* bölümünden anahtar oluştur (`sk-ant-` ile başlar).
-5. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şu beş değeri ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BREVO_API_KEY`, `MAIL_FROM` (ör. `YKS 2027 Ajandası <adresin@gmail.com>`; Brevo'da doğruladığın adres olmalı) ve `ANTHROPIC_API_KEY`.
-6. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır.
+2. **GitHub:** Bu klasörü özel (private) bir depoya gönder. `.env` ve `data/` gönderilmez.
+3. **Anthropic:** console.anthropic.com → hesap aç → kredi yükle → *API Keys* bölümünden anahtar oluştur (`sk-ant-` ile başlar).
+4. **Render:** render.com → GitHub ile giriş → *New → Blueprint* → depoyu seç. `render.yaml` hazır; senden şunları ister: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_USERNAMES` (kendi kullanıcı adın) ve `ANTHROPIC_API_KEY`.
+5. Kurulum bitince site `https://yks27-ajanda.onrender.com` gibi bir adreste açılır. Google Cloud'daki istemciye bu adresin `/oauth/google/callback` yolunu ekle, canlı sitede kendi hesabınla kaydol (Gmail henüz bağlı olmadığı için bu ilk doğrulama kodu Render panelindeki **Logs** bölümünde görünür), sonra `/admin/eposta` sayfasından Gmail'i bir kez daha bağla (canlı veritabanı ayrıdır).
 
 Ücretsiz Render servisi 15 dakika kullanılmayınca uyur. Uykudan sonraki ilk açılış yaklaşık 1 dakika sürer, sonra normal hızda çalışır. Veriler Turso'da durduğu için uyku ya da yeniden yükleme veri kaybettirmez.
 

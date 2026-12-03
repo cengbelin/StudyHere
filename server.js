@@ -295,7 +295,7 @@ const routes = {
     const data = {};
     for (const row of await q.getData(user.id)) { try { data[row.key] = JSON.parse(row.value); } catch (e) {} }
     delete data.chat; delete data.ai_usage;
-    send(res, 200, { user: publicUser(user), data, mailConfigured: mailConfigured(), aiConfigured: aiReady() });
+    send(res, 200, { user: publicUser(user), data, mailConfigured: mailConfigured(), aiConfigured: aiReady(), isAdmin: await isAdmin(req) });
   },
 
   'GET /api/ai/history': async (req, res, body, user) => {
@@ -394,26 +394,135 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+// ---------- yönetici: e-posta gönderimi (Gmail + Google OAuth) ----------
+const gmail = require('./lib/gmail');
+const isLoopback = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['x-forwarded-for'];
+const ADMINS = new Set(String(process.env.ADMIN_USERNAMES || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+async function isAdmin(req) {
+  if (isLoopback(req)) return true; // kendi bilgisayarında çalışan sunucuda sahibi yöneticidir
+  const u = await currentUser(req);
+  return !!(u && ADMINS.has(u.username.toLowerCase()));
+}
+const redirectUri = req => `${isHttps(req) ? 'https' : 'http'}://${req.headers.host}/oauth/google/callback`;
+const formTokens = new Map();
+function newFormToken() {
+  const t = crypto.randomBytes(16).toString('hex');
+  formTokens.set(t, now() + 30 * 60e3);
+  for (const [k, exp] of formTokens) if (exp < now()) formTokens.delete(k);
+  return t;
+}
+const useFormToken = t => { const ok = formTokens.get(t) > now(); formTokens.delete(t); return ok; };
+function readForm(req) {
+  return new Promise(resolve => {
+    let b = '';
+    req.on('data', c => { b += c; if (b.length > 1e4) req.destroy(); });
+    req.on('end', () => resolve(Object.fromEntries(new URLSearchParams(b))));
+  });
+}
+function adminPage(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>E-posta ayarları · ${APP_NAME}</title>
+<style>body{margin:0;font:15px/1.55 system-ui,Segoe UI,sans-serif;background:#f6f5ff;color:#17142b}main{max-width:720px;margin:0 auto;padding:32px 18px}h1{font-size:28px;margin:0 0 6px}
+.card{background:#fff;border:1px solid #e4e0f5;border-radius:16px;padding:18px 20px;margin:16px 0}.ok{color:#0b8a5e}.err{color:#c62f42}.muted{color:#625d7c;font-size:14px}
+code{background:#f3f1fe;padding:2px 6px;border-radius:6px;word-break:break-all}.btn{display:inline-block;background:linear-gradient(135deg,#5b3df5,#a23cf0 52%,#ff5c8a);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:600;text-decoration:none;cursor:pointer;font-size:14px}
+.btn.alt{background:#fff;color:#c62f42;border:1px solid #e4e0f5}input{border:1px solid #e4e0f5;border-radius:10px;padding:9px 11px;font:inherit;min-width:240px}ol li{margin:6px 0}a{color:#5b3df5}</style></head>
+<body><main><p><a href="/">← Ajandaya dön</a></p>${body}</main></body></html>`);
+}
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function adminRoutes(req, res, pathname, query) {
+  if (!(await isAdmin(req))) return adminPage(res, 403, '<h1>Yetki yok</h1><p>Bu sayfa yalnızca site yöneticisi içindir. Yönetici hesabıyla giriş yapıp tekrar dene.</p>');
+
+  if (pathname === '/oauth/google/start') {
+    if (!gmail.clientConfigured()) return adminPage(res, 400, '<h1>Google OAuth ayarlı değil</h1><p>GOOGLE_CLIENT_ID ve GOOGLE_CLIENT_SECRET eksik.</p>');
+    res.writeHead(302, { Location: gmail.authUrl(redirectUri(req)) });
+    return res.end();
+  }
+  if (pathname === '/oauth/google/callback') {
+    const back = (k, v) => { res.writeHead(302, { Location: `/admin/eposta?${k}=${encodeURIComponent(v)}` }); res.end(); };
+    if (query.get('error')) return back('err', 'Google izni verilmedi: ' + query.get('error'));
+    if (!gmail.checkState(query.get('state') || '')) return back('err', 'Bağlantının süresi doldu ya da geçersiz. Tekrar dene.');
+    try {
+      const r = await gmail.exchangeCode(query.get('code') || '', redirectUri(req));
+      await db.run('INSERT OR REPLACE INTO system (key, value, updated_at) VALUES (?, ?, ?)', 'gmail', JSON.stringify(r), now());
+      gmail.setToken(r.refreshToken, r.email);
+      return back('ok', `Gmail bağlandı: ${r.email || 'hesap'}. Doğrulama kodları artık bu adresten gönderilecek.`);
+    } catch (e) { return back('err', e.message); }
+  }
+  if (req.method === 'POST' && (pathname === '/admin/eposta/test' || pathname === '/admin/eposta/disconnect')) {
+    const f = await readForm(req);
+    const back = (k, v) => { res.writeHead(303, { Location: `/admin/eposta?${k}=${encodeURIComponent(v)}` }); res.end(); };
+    if (!useFormToken(f.t)) return back('err', 'Form süresi doldu, sayfayı yenileyip tekrar dene.');
+    if (pathname.endsWith('/disconnect')) {
+      await db.run('DELETE FROM system WHERE key = ?', 'gmail');
+      gmail.setToken(process.env.GMAIL_REFRESH_TOKEN || '', process.env.GMAIL_SENDER || '');
+      return back('ok', 'Gmail bağlantısı kaldırıldı.');
+    }
+    const to = String(f.to || '').trim();
+    if (!RE_MAIL.test(to)) return back('err', 'Geçerli bir e-posta adresi yaz.');
+    try {
+      await sendMail({ to, subject: `${APP_NAME} – test e-postası`, text: 'Bu bir test e-postasıdır. Doğrulama kodları bu yolla gönderilecek.', html: '<p>Bu bir test e-postasıdır. Doğrulama kodları bu yolla gönderilecek.</p>' });
+      return back('ok', `Test e-postası gönderildi: ${to}. Gelen kutusuna (ve spam klasörüne) bak.`);
+    } catch (e) { return back('err', 'Gönderilemedi: ' + e.message); }
+  }
+  if (pathname === '/admin/eposta' && req.method === 'GET') {
+    const p = provider();
+    const msg = query.get('ok') ? `<div class="card ok">${escH(query.get('ok'))}</div>` : query.get('err') ? `<div class="card err">${escH(query.get('err'))}</div>` : '';
+    const status = p === 'gmail' ? `<p class="ok"><b>Gmail bağlı:</b> ${escH(gmail.connectedEmail() || 'bağlı hesap')}. Doğrulama kodları bu hesaptan gönderiliyor.</p>`
+      : p === 'brevo' ? '<p>Şu an <b>Brevo</b> ile gönderiliyor.</p>' : p === 'smtp' ? '<p>Şu an <b>SMTP</b> ile gönderiliyor.</p>'
+      : '<p class="err"><b>E-posta gönderimi kapalı.</b> Kodlar yalnızca sunucu konsoluna yazılıyor.</p>';
+    let body = `<h1>E-posta ayarları</h1><p class="muted">Kayıt ve şifre sıfırlama kodlarının hangi hesaptan gönderileceğini buradan yönetirsin.</p>${msg}<div class="card">${status}</div>`;
+    if (!gmail.clientConfigured()) {
+      body += `<div class="card"><h2>Gmail'i Google OAuth ile bağla</h2><ol>
+        <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a>'da bir proje aç.</li>
+        <li><a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API</a>'yi etkinleştir.</li>
+        <li><b>Google Auth Platform</b> (OAuth izin ekranı): uygulama adı ver, kitle <b>Harici</b>, kendi Gmail adresini ekle; sonra uygulamayı <b>Yayınla</b> (yayınlanmazsa izin 7 günde sona erer).</li>
+        <li><b>İstemciler → İstemci oluştur</b>: tür <b>Web uygulaması</b>, yetkili yönlendirme URI'si olarak şunu ekle:<br><code>${escH(redirectUri(req))}</code></li>
+        <li>Çıkan <b>istemci kimliği</b> ve <b>istemci gizli anahtarı</b>nı sunucunun <code>.env</code> dosyasına <code>GOOGLE_CLIENT_ID</code> ve <code>GOOGLE_CLIENT_SECRET</code> olarak yaz, sunucuyu yeniden başlat.</li></ol></div>`;
+    } else {
+      body += `<div class="card"><h2>${p === 'gmail' ? 'Başka bir Gmail hesabı bağla' : 'Gmail hesabını bağla'}</h2>
+        <p class="muted">Google seni izin ekranına götürür; "e-posta gönder" iznini onayla. Uygulama doğrulanmamışsa "Gelişmiş → devam et" de.</p>
+        <p><a class="btn" href="/oauth/google/start">Google ile bağlan</a></p>
+        <p class="muted">Google Cloud'daki yönlendirme URI'si tam olarak şu olmalı: <code>${escH(redirectUri(req))}</code></p></div>`;
+      if (p === 'gmail') body += `<div class="card"><h2>Test e-postası</h2><form method="post" action="/admin/eposta/test"><input type="hidden" name="t" value="${newFormToken()}">
+        <input type="email" name="to" value="${escH(gmail.connectedEmail())}" required aria-label="Alıcı"> <button class="btn" type="submit">Gönder</button></form></div>
+        <div class="card"><form method="post" action="/admin/eposta/disconnect"><input type="hidden" name="t" value="${newFormToken()}"><button class="btn alt" type="submit">Gmail bağlantısını kaldır</button></form></div>`;
+    }
+    return adminPage(res, 200, body);
+  }
+  return adminPage(res, 404, '<h1>Bulunamadı</h1>');
+}
+
 const server = http.createServer((req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Frame-Options', 'DENY');
   if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
-  const { pathname } = new URL(req.url, 'http://x');
+  const { pathname, searchParams } = new URL(req.url, 'http://x');
   if (pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (pathname.startsWith('/api/')) return void api(req, res, pathname);
+  if (pathname.startsWith('/admin/eposta') || pathname.startsWith('/oauth/google/')) {
+    return void adminRoutes(req, res, pathname, searchParams).catch(e => { console.error(e); if (!res.headersSent) adminPage(res, 500, '<h1>Sunucu hatası</h1>'); });
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   serveStatic(req, res, pathname);
 });
 
-openDb({ dataDir: DATA_DIR }).then(d => {
+openDb({ dataDir: DATA_DIR }).then(async d => {
   db = d;
+  if (!process.env.GMAIL_REFRESH_TOKEN) {
+    const row = await db.get('SELECT value FROM system WHERE key = ?', 'gmail');
+    if (row) { try { const g = JSON.parse(row.value); gmail.setToken(g.refreshToken, g.email); } catch (e) {} }
+  }
   server.listen(PORT, () => {
     console.log(`${APP_NAME} çalışıyor: http://localhost:${PORT}`);
     console.log(`Veritabanı: ${db.kind === 'turso' ? 'Turso (bulut)' : 'yerel SQLite (' + path.join(DATA_DIR, 'yks.db') + ')'}`);
     const p = provider();
-    console.log(p === 'brevo' ? 'E-posta: Brevo API ile gönderilecek.' : p === 'smtp' ? `E-posta: ${process.env.SMTP_HOST} (SMTP) ile gönderilecek.` : 'E-posta sağlayıcısı ayarlı değil: doğrulama kodları bu konsola yazılacak (.env.example dosyasına bak).');
+    console.log(p === 'gmail' ? `E-posta: Gmail API (Google OAuth) ile ${gmail.connectedEmail() || 'bağlı hesaptan'} gönderilecek.`
+      : p === 'brevo' ? 'E-posta: Brevo API ile gönderilecek.' : p === 'smtp' ? `E-posta: ${process.env.SMTP_HOST} (SMTP) ile gönderilecek.`
+      : gmail.clientConfigured() ? `E-posta: Google OAuth hazır ama Gmail hesabı bağlı değil → http://localhost:${PORT}/admin/eposta`
+      : `E-posta sağlayıcısı ayarlı değil: doğrulama kodları bu konsola yazılacak. Kurulum: http://localhost:${PORT}/admin/eposta`);
     console.log(aiReady() ? `Yapay zekâ asistanı: açık (${ai.MODEL}).` : 'Yapay zekâ asistanı: kapalı (ANTHROPIC_API_KEY yok).');
   });
 }).catch(err => {
