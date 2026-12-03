@@ -242,7 +242,9 @@ const routes = {
     const username = String(body.username || '').trim(), password = String(body.password || '');
     if (limited('login:' + clientIp(req) + ':' + username.toLowerCase(), 10, 15 * 60e3)) return send(res, 429, { error: 'Çok fazla deneme. 15 dakika sonra tekrar dene.' });
     const user = await q.userByName(username);
-    if (!user || !(await checkPassword(password, user.pass_hash))) return send(res, 401, { error: 'Kullanıcı adı veya şifre hatalı.' });
+    // Kopyala-yapıştırda gelen baştaki/sondaki boşluk yüzünden giriş başarısız olmasın
+    const ok = user && ((await checkPassword(password, user.pass_hash)) || (password.trim() !== password && (await checkPassword(password.trim(), user.pass_hash))));
+    if (!ok) return send(res, 401, { error: 'Kullanıcı adı veya şifre hatalı.' });
     if (!user.verified) {
       // Hâlâ geçerli bir kod varsa yenisini üretme: aksi hâlde her giriş denemesi elindeki kodu geçersiz kılar.
       const existing = await q.getCode(user.id, 'verify');
