@@ -1,4 +1,4 @@
-/* STUDYHERE · Çalışma odası: ders ve konu seç, aynı konuyu çalışan en fazla 4 kişiyle eşleş, sohbet et, soru paylaş. */
+/* StudyHere · Çalışma odası: ders ve konu seç, aynı konuyu çalışan en fazla 4 kişiyle eşleş, sohbet et, soru paylaş. */
 (function () {
   'use strict';
   const SH = window.SH, RD = window.STUDY_READY;

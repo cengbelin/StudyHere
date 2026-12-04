@@ -1,4 +1,4 @@
-/* STUDYHERE program üretici ve ilerleme (devretme) mantığı. Saf fonksiyonlar; DOM yok. */
+/* StudyHere program üretici ve ilerleme (devretme) mantığı. Saf fonksiyonlar; DOM yok. */
 (function () {
   'use strict';
   const D = window.YKS_DATA;
@@ -21,6 +21,25 @@
 
   const DEFAULTS = { startDate: '2026-12-02', konuEnd: '2027-02-28', pekEnd: '2027-04-30', examDate: '2027-06-19', intensity: 'derece', speed: 1.25 };
   const INTENSITY = { derece: 1, yogun: 0.85, normal: 0.7 };
+
+  // ---------- hazırlanılan sınavlar ----------
+  // Tarihler: ÖSYM 2027 takvimi ve MEB 2027 sınav takvimi (Aralık 2026 itibarıyla). Kullanıcı Program ayarlarından değiştirebilir.
+  const EXAMS = {
+    yks: { name: 'YKS', full: 'Yükseköğretim Kurumları Sınavı', dat: 'YKS’ye', types: ['tyt', 'ayt'], two: true,
+      sessions: [{ date: '2027-06-19', time: '10:15', label: 'TYT' }] },
+    lgs: { name: 'LGS', full: 'Liselere Geçiş Sistemi', dat: 'LGS’ye', types: ['lgs'],
+      sessions: [{ date: '2027-06-13', time: '09:30', label: 'LGS' }] },
+    yds: { name: 'YDS', full: 'Yabancı Dil Bilgisi Seviye Tespit Sınavı', dat: 'YDS’ye', types: ['yds'],
+      sessions: [{ date: '2027-03-28', time: '10:15', label: 'YDS/1' }, { date: '2027-11-21', time: '10:15', label: 'YDS/2' }] },
+    ales: { name: 'ALES', full: 'Akademik Personel ve Lisansüstü Eğitimi Giriş Sınavı', dat: 'ALES’e', types: ['ales'],
+      sessions: [{ date: '2027-04-18', time: '10:15', label: 'ALES/1' }, { date: '2027-07-11', time: '10:15', label: 'ALES/2' }, { date: '2027-11-28', time: '10:15', label: 'ALES/3' }] },
+    kpss: { name: 'KPSS', full: 'Kamu Personeli Seçme Sınavı (GY-GK)', dat: 'KPSS’ye', types: ['kpss'],
+      sessions: [{ date: '2027-09-12', time: '10:15', label: 'KPSS GY-GK' }] },
+  };
+  const examKind = p => (p && EXAMS[p.exam]) ? p.exam : 'yks';
+  // Bugünden sonraki ilk oturum (hepsi geçtiyse sonuncusu)
+  const nextSession = (kind, today) => { const ss = (EXAMS[kind] || EXAMS.yks).sessions; return ss.find(x => x.date > (today || todayISO())) || ss[ss.length - 1]; };
+  const sessionOf = (kind, date) => (EXAMS[kind] || EXAMS.yks).sessions.find(x => x.date === date) || null;
   const ROT = ['345', 'Bilgi Sarmal', '3D'];
 
   // ---------- TYT Sosyal konuları (kitaptan) ----------
@@ -450,7 +469,7 @@
     return set;
   }
 
-  const QUOTES = [
+  const MOTTOS = [
     "Bugün çözdüğün her soru, sınav günü tanıdık gelecek bir soru.",
     "Disiplin, motivasyon bittiğinde devreye giren şeydir.",
     "Netler bir günde artmaz; her gün biraz artar.",
@@ -462,8 +481,6 @@
     "Yanlış defterin, en iyi soru bankan.",
     "Deneme kötü geçtiyse veri topladın; iyi geçtiyse yöntem doğru.",
     "Odak 25 dakika, mola 5 dakika. Tekrar.",
-    "Hayatta en hakiki mürşit ilimdir. — Mustafa Kemal Atatürk",
-    "Damlaya damlaya göl olur.",
     "Bugün ertelediğin soru, sınavda karşına çıkacak.",
     "Sıralama hayal değil; günlük çalışmanın ortalamasıdır.",
     "Başlamak için mükemmel olmak gerekmez; mükemmel olmak için başlamak gerekir.",
@@ -508,10 +525,103 @@
     "Program seni yormak için değil, yolunu aydınlatmak için var.",
     "Gerçek ilerleme sessizdir; sonuç gelince herkes duyar.",
   ];
+  // Atasözleri, Atatürk, düşünürler ve bilim insanlarından sözler (kaynağı belli olanlar; çeviriler Türkçe karşılıktır)
+  const SAYINGS = [
+    // Atasözleri
+    ['Damlaya damlaya göl olur.', 'Atasözü'],
+    ['Bilmemek ayıp değil, öğrenmemek ayıptır.', 'Atasözü'],
+    ['Sabreden derviş muradına ermiş.', 'Atasözü'],
+    ['Emek olmadan yemek olmaz.', 'Atasözü'],
+    ['İşleyen demir pas tutmaz.', 'Atasözü'],
+    ['Bugünün işini yarına bırakma.', 'Atasözü'],
+    ['Az olsun, öz olsun.', 'Atasözü'],
+    ['Akıl akıldan üstündür.', 'Atasözü'],
+    ['Bin bilsen de bir bilene danış.', 'Atasözü'],
+    ['Gülü seven dikenine katlanır.', 'Atasözü'],
+    ['Erken kalkan yol alır.', 'Atasözü'],
+    ['Sabır acıdır, meyvesi tatlıdır.', 'Atasözü'],
+    ['Taşıma su ile değirmen dönmez.', 'Atasözü'],
+    ['Bir elin nesi var, iki elin sesi var.', 'Atasözü'],
+    ['Zahmetsiz rahmet olmaz.', 'Atasözü'],
+    ['Başlamak, bitirmenin yarısıdır.', 'Atasözü'],
+    ['Ne ekersen onu biçersin.', 'Atasözü'],
+    ['Üzüm üzüme baka baka kararır.', 'Atasözü'],
+    ['Bir lisan bir insan, iki lisan iki insan.', 'Atasözü'],
+    ['Akıl yaşta değil, baştadır.', 'Atasözü'],
+    ['Kervan yolda düzülür.', 'Atasözü'],
+    ['Sona kalan dona kalır.', 'Atasözü'],
+    ['Ağaç yaşken eğilir.', 'Atasözü'],
+    ['Sakla samanı, gelir zamanı.', 'Atasözü'],
+    // Mustafa Kemal Atatürk
+    ['Hayatta en hakiki mürşit ilimdir.', 'Mustafa Kemal Atatürk'],
+    ['Hiçbir şeye ihtiyacımız yok, yalnız bir şeye ihtiyacımız vardır: Çalışkan olmak!', 'Mustafa Kemal Atatürk'],
+    ['Zafer, “Zafer benimdir.” diyebilenindir. Başarı ise “Başaracağım.” diye başlayarak sonunda “Başardım.” diyebilenindir.', 'Mustafa Kemal Atatürk'],
+    ['Benim manevi mirasım ilim ve akıldır.', 'Mustafa Kemal Atatürk'],
+    ['Gençler, cesaretimizi takviye ve idame eden sizsiniz.', 'Mustafa Kemal Atatürk'],
+    ['Öğretmenler! Yeni nesil sizin eseriniz olacaktır.', 'Mustafa Kemal Atatürk'],
+    ['Cumhuriyet sizden fikri hür, vicdanı hür, irfanı hür nesiller ister.', 'Mustafa Kemal Atatürk'],
+    ['Eğitimdir ki bir milleti ya hür, bağımsız, şanlı, yüksek bir topluluk hâlinde yaşatır ya da esaret ve sefalete terk eder.', 'Mustafa Kemal Atatürk'],
+    ['Sanatsız kalan bir milletin hayat damarlarından biri kopmuş olur.', 'Mustafa Kemal Atatürk'],
+    ['Türk milletinin istidadı ve kesin kararı, medeniyet yolunda durmadan, yılmadan ilerlemektir.', 'Mustafa Kemal Atatürk'],
+    // Düşünürler, yazarlar
+    ['İlim ilim bilmektir, ilim kendin bilmektir.', 'Yunus Emre'],
+    ['Gelin tanış olalım, işi kolay kılalım.', 'Yunus Emre'],
+    ['Âtîyi karanlık görerek azmi bırakmak, alçak bir ölüm varsa, eminim, budur ancak.', 'Tevfik Fikret'],
+    ['Eğitimin kökleri acı, meyveleri tatlıdır.', 'Aristoteles'],
+    ['Bütün insanlar doğaları gereği bilmek ister.', 'Aristoteles'],
+    ['Bir işin en önemli kısmı başlangıcıdır.', 'Platon'],
+    ['Sorgulanmamış bir hayat yaşanmaya değmez.', 'Sokrates'],
+    ['Öğrenip de düşünmemek boşunadır; düşünüp de öğrenmemek tehlikelidir.', 'Konfüçyüs'],
+    ['Bildiğini bildiğini, bilmediğini bilmediğini bilmek: Gerçek bilgi budur.', 'Konfüçyüs'],
+    ['Hata yapıp onu düzeltmemek, asıl hatadır.', 'Konfüçyüs'],
+    ['Bin fersahlık yolculuk tek bir adımla başlar.', 'Lao Tzu'],
+    ['Hiçbir büyük şey birdenbire oluşmaz.', 'Epiktetos'],
+    ['Önce ne olmak istediğini kendine söyle, sonra yapman gerekeni yap.', 'Epiktetos'],
+    ['İnsanlar öğretirken öğrenir.', 'Seneca'],
+    ['Yaşamayı öğrenmek bütün bir ömür sürer.', 'Seneca'],
+    ['Hayat bir oyun gibidir: Ne kadar uzun değil, ne kadar iyi oynandığı önemlidir.', 'Seneca'],
+    ['Yolu kesen engel, yolun kendisi olur.', 'Marcus Aurelius'],
+    ['Hayatımız, düşüncelerimizin eseridir.', 'Marcus Aurelius'],
+    ['Zihin doldurulacak bir kap değil, tutuşturulacak bir ateştir.', 'Plutarkhos'],
+    ['Su damlası taşı deler.', 'Ovidius'],
+    ['Dolu bir kafadan çok, iyi düzenlenmiş bir kafa yeğdir.', 'Montaigne'],
+    ['İyi bir zihne sahip olmak yetmez; asıl olan onu iyi kullanmaktır.', 'René Descartes'],
+    ['Bilgi güçtür.', 'Francis Bacon'],
+    ['Okumak insanı dolu, konuşmak hazırcevap, yazmak ise titiz yapar.', 'Francis Bacon'],
+    ['Her mükemmel şey, nadir olduğu kadar zordur.', 'Baruch Spinoza'],
+    ['Kendi aklını kullanma cesaretini göster!', 'Immanuel Kant'],
+    ['Bilmek yetmez, uygulamak gerekir; istemek yetmez, yapmak gerekir.', 'Goethe'],
+    ['Yaşamak için bir nedeni olan, hemen her nasıla katlanabilir.', 'Friedrich Nietzsche'],
+    ['Eğitim, dünyayı değiştirmek için kullanabileceğiniz en güçlü silahtır.', 'Nelson Mandela'],
+    // Bilim insanları
+    ['Geometride kral yolu yoktur.', 'Öklid'],
+    ['Bana bir dayanak noktası verin, dünyayı yerinden oynatayım.', 'Arşimet'],
+    ['Doğa kitabı matematik diliyle yazılmıştır.', 'Galileo Galilei'],
+    ['Daha uzağı görebildiysem, devlerin omuzlarında durduğum içindir.', 'Isaac Newton'],
+    ['Demir kullanılmayınca paslanır; hareketsizlik de zihnin gücünü tüketir.', 'Leonardo da Vinci'],
+    ['Şans, yalnızca hazırlıklı zihinlerden yanadır.', 'Louis Pasteur'],
+    ['Dâhilik yüzde bir ilham, yüzde doksan dokuz terdir.', 'Thomas Edison'],
+    ['Hayatta hiçbir şeyden korkulmamalı, yalnızca anlaşılmalı. Şimdi daha çok anlama zamanı; daha az korkmak için.', 'Marie Curie'],
+    ['Bir şey için yetenekli olduğumuza ve ona ne pahasına olursa olsun ulaşılması gerektiğine inanmalıyız.', 'Marie Curie'],
+    ['Hayal gücü bilgiden daha önemlidir.', 'Albert Einstein'],
+    ['Önemli olan, soru sormayı bırakmamaktır.', 'Albert Einstein'],
+    ['Uzman, çok dar bir alanda yapılabilecek bütün hataları yapmış kişidir.', 'Niels Bohr'],
+    ['Yaratamadığım şeyi anlamam.', 'Richard Feynman'],
+    ['İlk ilke kendini kandırmamaktır; kandırılması en kolay kişi de sensin.', 'Richard Feynman'],
+    ['İyi bir fikre sahip olmanın en iyi yolu, çok sayıda fikre sahip olmaktır.', 'Linus Pauling'],
+    ['Bilim ve gündelik hayat birbirinden ayrılamaz ve ayrılmamalıdır.', 'Rosalind Franklin'],
+    ['Ayaklarına değil, yıldızlara bak.', 'Stephen Hawking'],
+  ];
+  // Motivasyon cümleleri ile alıntılar sırayla karışır; alıntının yazarı " — " ile ayrılır
+  const QUOTES = [];
+  for (let i = 0; i < Math.max(MOTTOS.length, SAYINGS.length); i++) {
+    if (SAYINGS[i]) QUOTES.push(SAYINGS[i][0] + ' — ' + SAYINGS[i][1]);
+    if (MOTTOS[i]) QUOTES.push(MOTTOS[i]);
+  }
 
   // ---------- kişisel program (yapay zekâ + kullanıcı) ----------
-  const SUBJ_CLASS = { mat: 'mat', pro: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tyt', par: 'tyt', edb: 'tyt', tar: 'sos', cog: 'sos', fel: 'sos', din: 'sos', dil: 'geo', gen: 'rut' };
-  const SUBJ_STAT = { mat: 'mat', pro: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tur', par: 'tur', edb: 'tur', tar: 'sos', cog: 'sos', fel: 'sos', din: 'sos', dil: 'mix', gen: 'mix' };
+  const SUBJ_CLASS = { mat: 'mat', pro: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tyt', par: 'tyt', edb: 'tyt', tar: 'sos', cog: 'sos', fel: 'sos', din: 'sos', dil: 'geo', gen: 'rut', fen: 'kim', ink: 'sos', ing: 'geo', vat: 'sos', gun: 'sos' };
+  const SUBJ_STAT = { mat: 'mat', pro: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tur', par: 'tur', edb: 'tur', tar: 'sos', cog: 'sos', fel: 'sos', din: 'sos', dil: 'ing', gen: 'mix', fen: 'fen', ink: 'sos', ing: 'ing', vat: 'sos', gun: 'sos' };
   const norm = s => String(s || '').toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, ' ').trim();
   const ytSearch = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q.replace(/\s+/g, ' ').trim());
   function findKnown(lists, topic) {
@@ -676,7 +786,11 @@
         : { key: `o:${b.id}:${i}`, kind: 'task', title: x.title, min: x.minutes || 0, carry: true,
             url: x.kind === 'video' ? ytSearch(`${x.teacher || ''} ${x.topic || x.title}`) : null, sub: x.kind === 'video' ? `YouTube’da ara${x.teacher ? ' · ' + x.teacher : ''}` : 'Ek görev' }) };
   }
-  function examDayBlocks(d, isT) {
+  function examDayBlocks(d, isT, kind) {
+    if (kind && kind !== 'yks') {
+      const E = EXAMS[kind], ses = sessionOf(kind, d);
+      return [{ key: 'sinav', time: (ses && ses.time) || '10:15', title: (ses ? ses.label : E.name) + ' sınavı', cls: 'den', tasks: [{ key: `k:${d}:sinav`, kind: 'task', title: `${E.name} sınav günü`, min: 0, sub: 'Kimliğini ve sınav giriş belgeni unutma. Kolaydan zora git. Başarılar!', carry: false }] }];
+    }
     return [
       { key: 'sinav', time: '10:15', title: isT ? 'TYT – YKS 1. oturum' : 'AYT – YKS 2. oturum', cls: 'den', tasks: [{ key: `k:${d}:sinav`, kind: 'task', title: isT ? 'TYT sınavı (165 dk)' : 'AYT sınavı (180 dk)', min: isT ? 165 : 180, sub: 'Kolaydan zora git, işaretlemeyi bölüm sonlarında yap. Başarılar!', carry: false }] },
     ];
@@ -684,8 +798,9 @@
   function buildPlan(programIn, settingsIn, profileIn, today, library) {
     const s = Object.assign({}, DEFAULTS, settingsIn || {});
     const program = normProgram(programIn, today);
-    const exam = s.examDate, ayt = addDays(exam, 1), lastStudy = addDays(exam, -1);
-    const tpl = program.template.enabled ? generate(s, profileIn) : null;
+    const kind = examKind(profileIn), isY = kind === 'yks';
+    const exam = s.examDate, ayt = isY ? addDays(exam, 1) : exam, lastStudy = addDays(exam, -1);
+    const tpl = program.template.enabled && isY ? generate(s, profileIn) : null;
     let start = program.start && program.start < today ? program.start : today;
     if (tpl && tpl.start < start) start = tpl.start;
     for (const t of program.tracks) if (t.from && t.from < start) start = t.from;
@@ -702,7 +817,7 @@
     for (let d = start; d <= ayt; d = addDays(d, 1)) {
       const td = tpl && tpl.byDate[d] !== undefined ? tpl.days[tpl.byDate[d]] : null;
       let blocks = td ? td.blocks.slice() : [];
-      if (!td && (d === exam || d === ayt)) blocks = blocks.concat(examDayBlocks(d, d === exam));
+      if (!td && (d === exam || d === ayt)) blocks = blocks.concat(examDayBlocks(d, d === exam, kind));
       const mine = own[d] || [];
       if (mine.length) {
         const keys = new Set(blocks.flatMap(b => (b.tasks || []).map(t => t.key)));
@@ -712,17 +827,17 @@
       const ph = td ? { n: td.phase, name: td.phaseName } : d >= exam ? { n: 5, name: 'Sınav' } : (hasOwn || mine.length) ? { n: 1, name: program.name || 'Kişisel program' } : { n: 0, name: 'Program boş' };
       const ownTag = (mine.find(b => b.tag) || {}).tag;
       blocks = applyLayout(d, blocks, program.layout);
-      days.push({ date: d, phase: ph.n, phaseName: ph.name, sunday: dow(d) === 0, w: Math.floor(diffDays(w0, d) / 7) + 1, blocks, tag: td && td.tag ? td.tag : ownTag || (d === exam ? 'TYT Sınavı' : d === ayt ? 'AYT Sınavı' : '') });
+      days.push({ date: d, phase: ph.n, phaseName: ph.name, sunday: dow(d) === 0, w: Math.floor(diffDays(w0, d) / 7) + 1, blocks, tag: td && td.tag ? td.tag : ownTag || (d === exam ? (isY ? 'TYT' : EXAMS[kind].name) + ' Sınavı' : d === ayt ? 'AYT Sınavı' : '') });
     }
     const phases = tpl ? tpl.phases : [{ n: 1, name: program.name || 'Kişisel program', from: start, to: lastStudy }, { n: 5, name: 'Sınav', from: exam, to: ayt }];
     bookify(days, library);
     const byDate = Object.fromEntries(days.map((x, i) => [x.date, i]));
-    return { days, byDate, phases, settings: s, exam, ayt, lastStudy, start, template: !!tpl, program, empty: !tpl && !hasOwn && !Object.values(program.oneoffs).some(l => (l || []).length) };
+    return { days, byDate, phases, settings: s, exam, ayt, lastStudy, start, template: !!tpl, program, kind, empty: !tpl && !hasOwn && !Object.values(program.oneoffs).some(l => (l || []).length) };
   }
 
   window.YKS = Object.assign(window.YKS || {}, {
     buildPlan, normProgram, normLayout, blockId, topicShort, hashStr, ytSearch, SUBJ_CLASS, SUBJ_STAT, findKnown,
-    LISTS, QUEUES, TOPICS, SOSYAL, SUBJ, DEFAULTS, INTENSITY, QUOTES, MONTHS, WD, WD3,
+    LISTS, QUEUES, TOPICS, SOSYAL, SUBJ, DEFAULTS, INTENSITY, QUOTES, SAYINGS, MONTHS, WD, WD3, EXAMS, examKind, nextSession, sessionOf,
     date: { pad, addDays, dow, diffDays, mondayOf, todayISO, fmtDate, fmtShort, toUTC },
     generate, emptyProgress, normalizeProgress, dayTasks, planTasks, isComplete, solvedOf, dayStats, processCarry, doneBaseSet, completeBaseSet, countable,
   });

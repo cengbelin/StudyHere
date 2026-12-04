@@ -1,22 +1,28 @@
-# STUDYHERE
+# StudyHere
 
-STUDY**HERE** · PRINT**HERE**: kareli kâğıt hissi veren, pembe-mavi bir çalışma ajandası. TYT ve AYT (Sayısal, Eşit Ağırlık, Sözel, Dil) için başladı ama her türlü sınav ve ders çalışma düzeni için kullanılabilir.
+Study**Here**: kareli kâğıt hissi veren, mavi-beyaz-siyah bir çalışma ajandası. **LGS, YKS, YDS, ALES ve KPSS**’ye hazırlananlar için: kayıt olurken hangi sınava hazırlandığı sorulur, program ve geri sayım o sınava göre kurulur. Maskotu **Pini** (damla) logoda, programda o anki maddenin önünde ve yapay zekâ asistanı olarak durur.
 
 ## Neler var
+
+- **Menü:** Solda alt alta durur; üst şeritteki **Menü** butonuyla açılıp kapanır (menüdeki × da kapatır). Geniş ekranda açık/kapalı tercihi hatırlanır; telefonda içeriğin üstüne açılır. Sırası: Günlük program, Haftalık program, Aylık program, Deneme analizleri, Kaynaklarım, Odaklanma, Çalışma odası, StudyHere+.
+- **Sınav ve geri sayım:** Gün sayfasının başındaki canlı geri sayım hazırlanılan sınava sayar (gün, saat, dakika, saniye; hazırlık yolunun ne kadarının geride kaldığı). Sınav “Profilim”den değiştirilebilir; oturum tarihleri “Program ayarları”ndan seçilir. Tarihler `public/js/plan.js` içindeki `EXAMS` listesindedir; ÖSYM/MEB takvimi değişirse oradan güncellenir.
 
 - **Ajanda:** Günlük, haftalık ve aylık görünüm. Haftalık görünümde günlerin altında çalışılan konular yazar (ör. Pazartesi: Sözcükte Anlam, Trigonometri, Basit Makineler) ve haftanın tüm konuları programın altında listelenir.
 - **Saat ve mola düzeni:** Gün sayfasındaki “Saatleri düzenle” ile blok saatleri, mola saatleri ve mola adları değiştirilir. Değişiklik yalnızca o güne, haftanın o gününe ya da her güne uygulanabilir; yeni mola eklenebilir.
 - **Kaynaklarım**
   - *Kitaplığım:* Kitaplar ders ders rafa dizilir. “+ Kitap ekle” ile adı yazılan kitabın kapağını ve konu listesini yapay zekâ bulur (Google Books + web araması). “Programa ekle” ile kitabın konuları seçilen günlere dağıtılır: “Trigonometri (1/2) — 345 AYT Matematik: konu özetini oku, testleri çöz”. Günlük soru görevlerine de kitabın adı yazılır.
   - *Videolarım:* YouTube video ya da oynatma listesi bağlantısı yapıştırılır; videolar okunur, yapay zekâ ders ve konulara ayırır, günde kaç video izleneceğini önerir. Programdaki videolar site içinde açılır, “İzledim” ile işaretlenir.
-  - *Hazır programlar:* TYT + AYT Sayısal, Eşit Ağırlık, Sözel ve TYT + YDT Dil için günde yaklaşık 3 saatlik basit programlar. Ayrıca video listeli yoğun “Sayısal Derece Programı”.
-- **Odak:** Saat, zamanlayıcı (25+5, 50+10, 90+15 ya da özel) ve kronometre. Dönen motivasyon sözleri, ekranın altında saate göre programdaki o anki madde ve seçilen görev, tam ekran, ekranın kapanmasını önleme, odak süresi kaydı.
+  - *Hazır programlar:* Hazırlanılan sınava göre listelenir: YKS (Sayısal, Eşit Ağırlık, Sözel, Dil), LGS, YDS, ALES ve KPSS GY-GK için basit günlük programlar. YKS için ayrıca video listeli yoğun “Sayısal Derece Programı”. Yeni hesapta sınava uygun program kendiliğinden kurulur.
+- **Odak:** Saat, zamanlayıcı (25+5, 50+10, 90+15 ya da özel) ve kronometre. Saat stili seçilebilir: rakamları dönen kartlarla gösteren **flip saat** (varsayılan), halka ya da dijital; 6 renk (gece, sarı, mavi, beyaz, yeşil, turuncu). Seçim tarayıcıda kullanıcıya göre saklanır. Dönen sözler (↻ ile yenisi), ekranın altında saate göre programdaki o anki madde ve seçilen görev, tam ekran, ekranın kapanmasını önleme, odak süresi kaydı.
 - **Çalışma odası:** Ders ve konu seçilir, aynı konuyu çalışan en fazla 4 kişiyle aynı odaya eşleşilir. Sohbet, fotoğraflı soru paylaşma, soruyu yanıtlama ve “çözüldü” işaretleme, uygunsuz mesajı bildirme.
-- **STUDYHERE+:** Ücretsiz destek paketi (ajanda, kitaplık, hazır programlar, deneme analizleri; her şey kullanıcının kontrolünde) ve 3 paket: Uzman Danışman, Derece Öğrencisi, Yapay Zekâ Asistanı. Paket onaylanınca koç öğrencinin hesabını açıp programını uzaktan düzenler. Danışman ve derece öğrencisi hesaplarının kendi profil sayfası ve “Öğrencilerim” sayfası vardır.
-- **Yönetim paneli:** Paket başvurularını onaylama, rol verme (danışman / derece öğrencisi), doğrudan paket tanımlama, çalışma odası bildirimleri. Ödeme sistemi henüz bağlı değil; ödeme alındıktan sonra başvuru panelden onaylanır.
-- **Denemeler:** Ayrı TYT ve AYT sayfaları, net hesabı, grafikler, hata türü analizi.
-- **Profilim:** Kişisel bilgiler, hedefler, bu haftanın özeti (soru, görev, odak, seri), paket ve koç kartı, TYT ve AYT sınav tarihleri, günün sözü (sözleri site seçer), haftalık günlük, kağıt teması.
-- **Kağıt temaları:** Beyaz kağıt, saman kağıdı, siyah kağıt.
+- **Online Ders:** Öğretmen–öğrenci sistemi. Öğretmen grup kurar, öğrencileri kullanıcı adıyla ekler, ders planlar (tek ya da haftalık tekrar) ve Google Meet’i açıp toplantı bağlantısını gruba ya da derse yapıştırır; öğrenci “Derslerim”de yaklaşan dersleri ve “Derse katıl” düğmesini görür. Öğretmen profillerinde bilgiler, öğrenci, grup ve verilen ders sayısı görünür; öğrenci profilden özel ders ister, öğretmen kabul edince öğrenciyle özel bir grup açılır. Öğretmen rolü yönetim panelinden verilir. Meet toplantısını öğretmen kendi Google hesabıyla açar (site Google’a bağlanmaz).
+- **StudyHere+:** Ücretsiz destek paketi (ajanda, kitaplık, hazır programlar, deneme analizleri; her şey kullanıcının kontrolünde) ve 3 paket: Uzman Danışman, Derece Öğrencisi, Yapay Zekâ Asistanı. Paket onaylanınca koç öğrencinin hesabını açıp programını uzaktan düzenler. Danışman ve derece öğrencisi hesaplarının kendi profil sayfası ve “Öğrencilerim” sayfası vardır. Aylık/yıllık abonelik seçilir; tahmini tarife (KDV dahil, yıllık = 10 ay): Uzman Danışman 2.499 ₺/ay, Derece Öğrencisi 1.499 ₺/ay, Yapay Zekâ 299 ₺/ay. Fiyatlar şimdilik temsilîdir, ödeme alınmaz; seçilen dönem başvuruyla kaydedilir. Fiyatlar `public/js/plus.js` içindeki `PKG` tanımındadır.
+- **Yönetim paneli:** Paket başvurularını onaylama, rol verme (öğretmen / danışman / derece öğrencisi), doğrudan paket tanımlama, öğrenciyi koça atama, çalışma odası bildirimleri, yönetici şifresi. Yönetici hesabında yalnızca bu panel görünür. Ödeme sistemi henüz bağlı değil; ödeme alındıktan sonra başvuru panelden onaylanır.
+- **Pini (yapay zekâ asistanı):** Sağ alttaki Pini balonundan konuşulur; hazırlanılan sınava göre programı kurar ve değiştirir.
+- **Deneme analizleri:** Sınava göre TYT/AYT, LGS, YDS, ALES ya da KPSS sayfası; net hesabı (YKS/ALES/KPSS 4 yanlış 1 doğruyu, LGS 3 yanlış 1 doğruyu götürür, YDS’de götürmez), grafikler, hata türü analizi.
+- **Profilim:** Kişisel bilgiler, hedefler, bu haftanın özeti (soru, görev, odak, seri), paket ve koç kartı, hazırlanılan sınav ve tarihi, günün sözü (sözleri site seçer), haftalık günlük, tema.
+- **Temalar:** Gündüz modu ve Gece modu (güneş/ay simgeli düğme, mavi vurgulu). Odak zamanlayıcısında sarı vurgular.
+- **Sözler:** Atasözleri, Atatürk, düşünürler (Yunus Emre, Konfüçyüs, Seneca, Kant…) ve bilim insanlarından (Öklid, Newton, Curie, Einstein, Feynman…) kaynağı belli sözler, yazarıyla birlikte geri sayımda, profilde ve odak sayfasında döner (`public/js/plan.js` → `SAYINGS`).
 - **Üyelik:** Kayıt → e-postaya 6 haneli doğrulama kodu → giriş. Şifremi unuttum, şifre değiştirme.
 
 ## Çalıştırma (kendi bilgisayarında)
@@ -30,6 +36,8 @@ node server.js
 
 Sonra tarayıcıda http://localhost:3000 adresini aç.
 
+Yerel test hesapları: `npm run seed:demo` örnek verili bir öğrenci hesabı açar (giriş bilgileri `data/DEMO-HESAP.txt`), `npm run seed:admin` yalnızca Yönetim paneli olan bir yönetici hesabı açar (giriş bilgileri `data/YONETICI-HESAP.txt`), `npm run seed:teacher` örnek grubu ve dersleri olan bir öğretmen hesabı açar (giriş bilgileri `data/OGRETMEN-HESAP.txt`; demo hesabı gruba öğrenci olarak eklenir). Hepsi yalnızca bu bilgisayardaki veritabanındadır; betikler her çalıştığında şifreyi yeniler.
+
 ## Ayarlar (ortam değişkenleri)
 
 Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyasında tutulur, doğrulama kodları sunucu penceresine yazılır. Değişkenlerin tam listesi `.env.example` dosyasında.
@@ -40,11 +48,11 @@ Hiçbir şey ayarlanmazsa site yerelde çalışır: veriler `data/yks.db` dosyas
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **Önerilen e-posta yöntemi.** Site sahibinin Gmail hesabı Google OAuth ile bağlanır (`/admin/eposta`); doğrulama kodları Gmail API ile o hesaptan gider. HTTPS kullandığı için Render'da da çalışır. |
 | `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER` | Yerelde bağlanan Gmail hesabını canlıya taşır. Değerleri `node scripts/gmail-token.js` verir. Gizli tutulmalı. |
 | `NODE_ENV=production` | Canlı mod: doğrulama kodları hiçbir zaman loglara yazılmaz; e-posta ayarı yoksa kayıt güvenli bir hatayla durur. `render.yaml` bunu ayarlar. |
-| `ADMIN_USERNAMES` | Canlı sitede yönetim panelini (paket onayları, roller, bildirimler) ve `/admin/eposta` sayfasını bu kullanıcı adlarına açar. Tanımlanmazsa canlıda kimse yönetici olmaz; paketleri onaylamak için kendi kullanıcı adını yaz. Yerelde bilgisayarın sahibi zaten yöneticidir. |
-| `MAIL_FROM` | E-postalarda görünen gönderen adı, ör. `STUDYHERE <adres@gmail.com>`. |
+| `ADMIN_USERNAMES` | Canlı sitede yönetim panelini (paket onayları, roller, bildirimler) ve `/admin/eposta` sayfasını bu kullanıcı adlarına açar. Tanımlanmazsa canlıda kimse yönetici olmaz; paketleri onaylamak için kendi kullanıcı adını yaz. Yerelde yönetici hesabı `npm run seed:admin` ile açılır. |
+| `MAIL_FROM` | E-postalarda görünen gönderen adı, ör. `StudyHere <adres@gmail.com>`. |
 | `BREVO_API_KEY` | Alternatif: Brevo ile gönderim. |
 | `SMTP_*` | Gmail uygulama şifresiyle gönderim. Yalnızca kendi bilgisayarında çalışır; Render ve Railway SMTP portlarını engeller. |
-| `ANTHROPIC_API_KEY` | STUDYHERE AI sohbetini, kitap kapağı aramasını ve video analizini açar. Sohbet yalnızca Yapay Zekâ paketi olanlara (ve koçlara, yöneticilere) açıktır. console.anthropic.com’dan alınır, kullanım kadar ücretlidir. Yoksa sohbet balonu “henüz ayarlanmadı” der, site geri kalanıyla çalışır. |
+| `ANTHROPIC_API_KEY` | Pini sohbetini, kitap kapağı aramasını ve video analizini açar. Sohbet yalnızca Yapay Zekâ paketi olanlara (ve koçlara, yöneticilere) açıktır. console.anthropic.com’dan alınır, kullanım kadar ücretlidir. Yoksa sohbet balonu “henüz ayarlanmadı” der, site geri kalanıyla çalışır. |
 | `YOUTUBE_API_KEY`, `GOOGLE_BOOKS_API_KEY` | İsteğe bağlı. YouTube anahtarı uzun oynatma listelerini eksiksiz okur; yoksa sayfanın ilk 100 videosu okunur. |
 | `AI_MODEL`, `AI_DAILY_LIMIT` | İsteğe bağlı: model (varsayılan `claude-opus-5-5`) ve kullanıcı başına günlük mesaj sınırı (varsayılan 40). |
 | `COOKIE_SECURE=1`, `TRUST_PROXY=1` | HTTPS arkasında yayınlanınca (Render bunları `render.yaml` ile ayarlar). |

@@ -1,4 +1,4 @@
-/* STUDYHERE hazır programları: TYT + AYT Sayısal, Eşit Ağırlık, Sözel ve Dil için basit günlük düzen.
+/* StudyHere hazır programları: YKS (TYT + AYT Sayısal, Eşit Ağırlık, Sözel, Dil), LGS, YDS, ALES ve KPSS için basit günlük düzen.
    Her program "ders izleri" (tracks) üretir; konular sınava kadar günlere dağıtılır, haftalık görünümde konu adları görünür. */
 (function () {
   'use strict';
@@ -23,6 +23,23 @@
     din: ['Dünya ve Ahiret', 'Kur’an’a Göre Hz. Muhammed', 'Kur’an’da Bazı Kavramlar', 'İnançla İlgili Meseleler', 'Yahudilik ve Hristiyanlık', 'İslam ve Bilim', 'Anadolu’da İslam', 'İslam Düşüncesinde Tasavvufi Yorumlar', 'Güncel Dinî Meseleler', 'Hint ve Çin Dinleri'],
     ydt: ['Tenses', 'Modals', 'Passive Voice', 'If Clauses ve Wish', 'Noun Clauses', 'Relative Clauses', 'Adverbial Clauses', 'Gerunds ve Infinitives', 'Conjunctions ve Transitions', 'Prepositions', 'Phrasal Verbs', 'Vocabulary: sıfat ve zarflar', 'Vocabulary: isim ve fiiller', 'Cloze Test', 'Sentence Completion', 'Çeviri: İngilizce → Türkçe', 'Çeviri: Türkçe → İngilizce', 'Reading Comprehension', 'Dialogue Completion', 'Paragraph Completion', 'Irrelevant Sentence', 'Restatement'],
   };
+  // LGS (8. sınıf), ALES ve KPSS GY-GK konuları
+  Object.assign(TOPICS, {
+    lgstur: ['Fiilimsiler', 'Cümlenin Ögeleri', 'Sözcükte Anlam', 'Cümlede Anlam', 'Paragrafta Anlam', 'Söz Sanatları', 'Yazım Kuralları', 'Noktalama İşaretleri', 'Metin Türleri', 'Cümle Türleri', 'Fiilde Çatı', 'Anlatım Bozuklukları', 'Sözel Mantık ve Görsel Okuma'],
+    lgsmat: ['Çarpanlar ve Katlar', 'Üslü İfadeler', 'Kareköklü İfadeler', 'Veri Analizi', 'Basit Olayların Olma Olasılığı', 'Cebirsel İfadeler ve Özdeşlikler', 'Doğrusal Denklemler', 'Eşitsizlikler', 'Üçgenler', 'Eşlik ve Benzerlik', 'Dönüşüm Geometrisi', 'Geometrik Cisimler'],
+    lgsfen: ['Mevsimler ve İklim', 'DNA ve Genetik Kod', 'Basınç', 'Madde ve Endüstri', 'Basit Makineler', 'Enerji Dönüşümleri ve Çevre Bilimi', 'Elektrik Yükleri ve Elektrik Enerjisi'],
+    lgsink: ['Bir Kahraman Doğuyor', 'Millî Uyanış: Bağımsızlık Yolunda Atılan Adımlar', 'Millî Bir Destan: Ya İstiklal Ya Ölüm!', 'Atatürkçülük ve Çağdaşlaşan Türkiye', 'Demokratikleşme Çabaları', 'Atatürk Dönemi Türk Dış Politikası', 'Atatürk’ün Ölümü ve Sonrası'],
+    lgsdin: ['Kader İnancı', 'Zekât ve Sadaka', 'Din ve Hayat', 'Hz. Muhammed’in Örnekliği', 'Kur’an-ı Kerim ve Özellikleri'],
+    lgsing: ['Friendship', 'Teen Life', 'In the Kitchen', 'On the Phone', 'The Internet', 'Adventures', 'Tourism', 'Chores', 'Science', 'Natural Forces'],
+    alessay: ['Temel Kavramlar ve Sayılar', 'Sayı Basamakları', 'Bölme ve Bölünebilme', 'EBOB-EKOK', 'Rasyonel ve Ondalık Sayılar', 'Basit Eşitsizlikler ve Mutlak Değer', 'Üslü ve Köklü Sayılar', 'Çarpanlara Ayırma', 'Oran-Orantı', 'Denklem Çözme', 'Sayı ve Kesir Problemleri', 'Yaş ve İşçi Problemleri', 'Yüzde, Kâr-Zarar ve Faiz', 'Karışım Problemleri', 'Hareket Problemleri', 'Kümeler', 'Fonksiyonlar', 'Permütasyon, Kombinasyon ve Olasılık', 'Sayısal Mantık', 'Tablo ve Grafik Yorumlama'],
+    alesgeo: ['Doğruda ve Üçgende Açılar', 'Üçgende Alan ve Benzerlik', 'Dik Üçgen ve Pisagor', 'Çokgenler ve Dörtgenler', 'Çember ve Daire', 'Analitik Geometri', 'Katı Cisimler'],
+    alessoz: ['Sözcükte Anlam', 'Cümlede Anlam', 'Paragraf: Ana Düşünce ve Konu', 'Paragraf: Yardımcı Düşünce', 'Paragraf Tamamlama ve Akış', 'Cümle Sıralama', 'Okuduğunu Anlama', 'Sözel Mantık'],
+    kpsstur: ['Sözcükte Anlam', 'Cümlede Anlam', 'Paragraf', 'Ses Bilgisi', 'Yapı Bilgisi', 'Sözcük Türleri', 'Cümlenin Ögeleri', 'Cümle Türleri', 'Yazım Kuralları', 'Noktalama İşaretleri', 'Anlatım Bozuklukları', 'Sözel Mantık'],
+    kpssmat: ['Temel Kavramlar', 'Sayı Basamakları', 'Bölme ve Bölünebilme', 'EBOB-EKOK', 'Rasyonel Sayılar', 'Üslü ve Köklü Sayılar', 'Çarpanlara Ayırma', 'Oran-Orantı', 'Denklemler', 'Sayı, Kesir ve Yaş Problemleri', 'İşçi ve Hareket Problemleri', 'Yüzde, Kâr-Zarar ve Karışım', 'Kümeler ve Fonksiyonlar', 'Permütasyon, Kombinasyon ve Olasılık', 'Sayısal Mantık', 'Geometri: Açılar ve Üçgenler', 'Geometri: Dörtgenler ve Çember', 'Analitik Geometri'],
+    kpsstar: ['İslamiyet Öncesi Türk Tarihi', 'İlk Türk-İslam Devletleri', 'Osmanlı Devleti Kuruluş ve Yükselme', 'Osmanlı Duraklama, Gerileme ve Dağılma', 'Osmanlı Kültür ve Medeniyeti', 'XX. Yüzyıl Başlarında Osmanlı Devleti', 'Millî Mücadele’nin Hazırlık Dönemi', 'Kurtuluş Savaşı ve Antlaşmalar', 'Atatürk İlke ve İnkılapları', 'Atatürk Dönemi İç ve Dış Politika', 'Çağdaş Türk ve Dünya Tarihi'],
+    kpsscog: ['Türkiye’nin Coğrafi Konumu', 'Yer Şekilleri', 'İklim ve Bitki Örtüsü', 'Nüfus ve Yerleşme', 'Tarım ve Hayvancılık', 'Madenler ve Enerji Kaynakları', 'Sanayi', 'Ulaşım, Ticaret ve Turizm', 'Bölgesel Coğrafya ve Çevre'],
+    kpssvat: ['Hukukun Temel Kavramları', 'Devlet Biçimleri ve Demokrasi', 'Anayasa Hukuku ve 1982 Anayasası', 'Temel Hak ve Özgürlükler', 'Yasama', 'Yürütme', 'Yargı', 'İdare Hukuku'],
+  });
   TOPICS.tytfen = mix(TOPICS.tytfiz, TOPICS.tytkim, TOPICS.tytbio);
   TOPICS.fiz = TOPICS.tytfiz.concat(TOPICS.aytfiz);
   TOPICS.kim = TOPICS.tytkim.concat(TOPICS.aytkim);
@@ -32,7 +49,7 @@
   const PAR = ['par', 'par', 'Paragraf', null, [1, 2, 3, 4, 5, 6], '16:30', 25, 20, 'Aker Kartal', null, 'Günlük paragraf: 20 soru, süre tutarak'];
   const PROGRAMS = {
     say: {
-      name: 'TYT + AYT Sayısal', short: 'Sayısal', field: 'Sayısal', color: 'mat',
+      exam: 'yks', name: 'TYT + AYT Sayısal', short: 'Sayısal', field: 'Sayısal', color: 'mat',
       desc: 'Matematik ağırlıklı; fizik, kimya ve biyoloji haftada ikişer gün. Her gün paragraf, pazar TYT denemesi.',
       tracks: [PAR,
         ['tm', 'mat', 'TYT Matematik', 'tytmat', [1, 3, 5], '17:00', 60, 25, 'Eyüp Boncuk (3D)'],
@@ -46,7 +63,7 @@
       exams: [['TYT', 0, '10:15', 0], ['AYT', 6, '10:15', 120]],
     },
     ea: {
-      name: 'TYT + AYT Eşit Ağırlık', short: 'Eşit Ağırlık', field: 'Eşit Ağırlık', color: 'tyt',
+      exam: 'yks', name: 'TYT + AYT Eşit Ağırlık', short: 'Eşit Ağırlık', field: 'Eşit Ağırlık', color: 'tyt',
       desc: 'Matematik, edebiyat, Tarih-1 ve Coğrafya-1 dengeli; TYT fen ve sosyal de haftada bir-iki gün.',
       tracks: [PAR,
         ['tm', 'mat', 'TYT Matematik', 'tytmat', [1, 3, 5], '17:00', 60, 25, 'Eyüp Boncuk (3D)'],
@@ -61,7 +78,7 @@
       exams: [['TYT', 0, '10:15', 0], ['AYT', 6, '10:15', 120]],
     },
     soz: {
-      name: 'TYT + AYT Sözel', short: 'Sözel', field: 'Sözel', color: 'sos',
+      exam: 'yks', name: 'TYT + AYT Sözel', short: 'Sözel', field: 'Sözel', color: 'sos',
       desc: 'Edebiyat, Tarih-1/2, Coğrafya-1/2, felsefe grubu ve din; TYT matematik haftada üç gün.',
       tracks: [PAR,
         ['tm', 'mat', 'TYT Matematik', 'tytmat', [1, 3, 5], '17:00', 55, 20, 'Eyüp Boncuk (3D)'],
@@ -77,7 +94,7 @@
       exams: [['TYT', 0, '10:15', 0], ['AYT', 6, '10:15', 120]],
     },
     dil: {
-      name: 'TYT + YDT Dil', short: 'Dil', field: 'Dil', color: 'geo',
+      exam: 'yks', name: 'TYT + YDT Dil', short: 'Dil', field: 'Dil', color: 'geo',
       desc: 'Her gün YDT konu ve soru, kelime çalışması; TYT Türkçe, matematik ve sosyal dönüşümlü.',
       tracks: [PAR,
         ['yd', 'dil', 'YDT İngilizce', 'ydt', [1, 2, 3, 4, 5, 6], '17:00', 60, 30, 'Benim Hocam'],
@@ -86,6 +103,46 @@
         ['tu', 'tur', 'Türkçe', 'tur', [2, 4], '19:00', 40, 20, 'Aker Kartal'],
         ['ss', 'tar', 'TYT Sosyal', 'sos', [6], '19:00', 35, 15, 'Sosyal Hocam']],
       exams: [['TYT', 0, '10:15', 0], ['BRANS', 6, '10:15', 120, 'YDT denemesi', 80, 180]],
+    },
+    lgs: {
+      exam: 'lgs', name: 'LGS Hazırlık', short: 'LGS', color: 'mat',
+      desc: 'Okuldan sonra yaklaşık 2,5 saat: her gün matematik ve paragraf, Türkçe ile fen dönüşümlü; inkılap, din ve İngilizce haftada ikişer gün. Pazar LGS denemesi.',
+      tracks: [['par', 'par', 'Paragraf ve okuma', null, [1, 2, 3, 4, 5, 6], '16:30', 20, 15, '', null, 'Günlük 15 paragraf sorusu, süre tutarak'],
+        ['ma', 'mat', 'LGS Matematik', 'lgsmat', [1, 2, 3, 4, 5, 6], '17:00', 50, 20, ''],
+        ['tu', 'tur', 'LGS Türkçe', 'lgstur', [1, 3, 5], '18:00', 40, 20, ''],
+        ['fe', 'fen', 'LGS Fen Bilimleri', 'lgsfen', [2, 4, 6], '18:00', 45, 20, ''],
+        ['in', 'ink', 'T.C. İnkılap Tarihi', 'lgsink', [1, 4], '19:00', 30, 10, ''],
+        ['dn', 'din', 'Din Kültürü', 'lgsdin', [2, 5], '19:00', 25, 10, ''],
+        ['en', 'ing', 'LGS İngilizce', 'lgsing', [3, 6], '19:00', 30, 10, '']],
+      exams: [['LGS', 0, '09:30', 0]],
+    },
+    yds: {
+      exam: 'yds', name: 'YDS Hazırlık', short: 'YDS', color: 'geo',
+      desc: 'Her gün kelime, dilbilgisi ve okuma: konu anlatımı + soru, akşam süre tutarak okuma parçası. Pazar YDS denemesi.',
+      tracks: [['ke', 'dil', 'Kelime çalışması', null, [1, 2, 3, 4, 5, 6], '17:00', 30, 0, '', null, 'Günlük 30 yeni kelime + tekrar (phrasal verb dahil)'],
+        ['gr', 'dil', 'YDS Dilbilgisi ve soru tipleri', 'ydt', [1, 2, 3, 4, 5, 6], '17:45', 50, 25, ''],
+        ['ok', 'dil', 'Okuma parçası', null, [1, 2, 3, 4, 5, 6], '19:00', 40, 10, '', null, 'Günde 2 okuma parçası, süre tutarak']],
+      exams: [['YDS', 0, '10:15', 0]],
+    },
+    ales: {
+      exam: 'ales', name: 'ALES Hazırlık', short: 'ALES', color: 'mat',
+      desc: 'Her gün sayısal konu + soru; sözel ve geometri dönüşümlü. İşten ya da dersten sonra yaklaşık 2 saat. Pazar ALES denemesi.',
+      tracks: [['sy', 'mat', 'ALES Sayısal', 'alessay', [1, 2, 3, 4, 5, 6], '18:00', 60, 25, ''],
+        ['sz', 'tur', 'ALES Sözel', 'alessoz', [1, 3, 5], '19:15', 40, 20, ''],
+        ['ge', 'geo', 'ALES Geometri', 'alesgeo', [2, 4, 6], '19:15', 40, 15, '']],
+      exams: [['ALES', 0, '10:15', 0]],
+    },
+    kpss: {
+      exam: 'kpss', name: 'KPSS GY-GK Hazırlık', short: 'KPSS', color: 'sos',
+      desc: 'Genel Yetenek (Türkçe, matematik) ve Genel Kültür (tarih, coğrafya, vatandaşlık) dengeli; her gün paragraf, cumartesi güncel bilgiler. Pazar KPSS denemesi.',
+      tracks: [['par', 'par', 'Paragraf', null, [1, 2, 3, 4, 5, 6], '17:30', 25, 15, '', null, 'Günlük 15 paragraf sorusu, süre tutarak'],
+        ['tu', 'tur', 'KPSS Türkçe', 'kpsstur', [1, 3, 5], '18:00', 50, 20, ''],
+        ['ma', 'mat', 'KPSS Matematik', 'kpssmat', [2, 4, 6], '18:00', 50, 20, ''],
+        ['ta', 'tar', 'KPSS Tarih', 'kpsstar', [1, 3, 5], '19:15', 45, 20, ''],
+        ['co', 'cog', 'KPSS Coğrafya', 'kpsscog', [2, 4], '19:15', 40, 15, ''],
+        ['va', 'vat', 'KPSS Vatandaşlık', 'kpssvat', [6], '19:15', 35, 15, ''],
+        ['gu', 'gun', 'Güncel bilgiler', null, [6], '20:00', 20, 0, '', null, 'Haftanın güncel gelişmelerini not al']],
+      exams: [['KPSS', 0, '10:15', 0]],
     },
   };
 
@@ -107,7 +164,7 @@
     if (long) tracks.push({ id: 'r' + key + 'gt', ready: key, subject: 'gen', title: 'Genel tekrar', time: '17:00', minutes: 150, weekdays: [1, 2, 3, 4, 5, 6], questions: 60,
       teacher: '', from: addDays(exam, -28), to: lastStudy, source: 'Çıkmış sorular ve karma testler', topics: [], lists: null,
       note: 'Karma tekrar: yanlış defteri, eksik konular ve zamanlı testler' });
-    const KIND_DEF = { TYT: ['TYT genel deneme', 120, 165], AYT: ['AYT genel deneme', 80, 180] };
+    const KIND_DEF = { TYT: ['TYT genel deneme', 120, 165], AYT: ['AYT genel deneme', 80, 180], LGS: ['LGS denemesi', 90, 155], YDS: ['YDS denemesi', 80, 180], ALES: ['ALES denemesi', 100, 150], KPSS: ['KPSS GY-GK denemesi', 120, 130] };
     const exams = P.exams.map(([kind, weekday, time, daysBefore, title, qn, min], i) => {
       const f = daysBefore ? addDays(exam, -daysBefore) : from;
       const d = KIND_DEF[kind] || [];
@@ -132,5 +189,8 @@
     return program;
   }
   const FIELD_KEY = { 'Sayısal': 'say', 'Eşit Ağırlık': 'ea', 'Sözel': 'soz', 'Dil': 'dil' };
-  window.STUDY_READY = { PROGRAMS, TOPICS, build, apply, remove, FIELD_KEY };
+  // Profile uygun hazır program: YKS'de alana göre, diğer sınavlarda sınavın kendi programı
+  const recommend = profile => { const k = Y.examKind(profile); return k === 'yks' ? (FIELD_KEY[(profile || {}).field] || 'say') : k; };
+  const forExam = kind => Object.keys(PROGRAMS).filter(k => PROGRAMS[k].exam === kind);
+  window.STUDY_READY = { PROGRAMS, TOPICS, build, apply, remove, FIELD_KEY, recommend, forExam };
 })();

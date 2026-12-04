@@ -1,5 +1,5 @@
 'use strict';
-// STUDYHERE — sunucu. Bağımlılık yok: node:http + node:crypto + (yerel SQLite veya Turso) + (Brevo veya SMTP).
+// StudyHere — sunucu. Bağımlılık yok: node:http + node:crypto + (yerel SQLite veya Turso) + (Brevo veya SMTP).
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -16,7 +16,7 @@ const AI_DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 40;
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const APP_NAME = 'STUDYHERE';
+const APP_NAME = 'StudyHere';
 // Canlı ortam: NODE_ENV=production ya da HTTPS çerezi açık. Canlıda doğrulama kodları hiçbir zaman loglara yazılmaz.
 const IS_PROD = process.env.NODE_ENV === 'production' || process.env.COOKIE_SECURE === '1';
 const SESSION_DAYS = 30;
@@ -200,13 +200,16 @@ function maskEmail(e) {
   return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '*'.repeat(Math.min(6, u.length - 2))) + '@' + d;
 }
 
-// ---------- modüller: kaynaklar, STUDYHERE+, çalışma odası ----------
+// ---------- modüller: kaynaklar, StudyHere+, çalışma odası, online ders ----------
 const resources = require('./lib/resources');
 const modCtx = { getDb: () => db, send, limited, now, isAdmin: req => isAdmin(req), DATA_KEYS };
 const plusMod = require('./lib/plus')(modCtx);
 const roomsMod = require('./lib/rooms')(modCtx);
+const lessonsMod = require('./lib/lessons')(Object.assign({}, modCtx, { roleOf: plusMod.roleOf }));
 
 // ---------- API ----------
+const EXAM_KEYS = new Set(['lgs', 'yks', 'yds', 'ales', 'kpss']);
+const YKS_FIELDS = new Set(['Sayısal', 'Eşit Ağırlık', 'Sözel', 'Dil']);
 const routes = {
   'POST /api/auth/register': async (req, res, body) => {
     if (limited('reg:' + clientIp(req), 8, 3600e3)) return send(res, 429, { error: 'Çok fazla kayıt denemesi. Biraz sonra tekrar dene.' });
@@ -227,6 +230,10 @@ const routes = {
     const hash = await hashPassword(password);
     const info = await q.insertUser(username, email, firstName, lastName, hash, now());
     const user = info.lastInsertRowid ? await q.userById(info.lastInsertRowid) : await q.userByName(username);
+    const exam = EXAM_KEYS.has(String(body.exam || '')) ? String(body.exam) : 'yks';
+    const profile = { exam };
+    if (exam === 'yks' && YKS_FIELDS.has(String(body.field || ''))) profile.field = String(body.field);
+    await q.putData(user.id, 'profile', JSON.stringify(profile), now());
     const r = await issueCode(user, 'verify');
     if (!r.ok && r.error) { await q.deleteUser(user.id); return send(res, 502, { error: r.error }); }
     send(res, 200, { ok: true, username: user.username, emailMasked: maskEmail(user.email), mailSent: !!r.mailSent });
@@ -329,7 +336,7 @@ const routes = {
 
   'POST /api/ai/chat': async (req, res, body, user) => {
     if (!aiReady()) return send(res, 503, { error: 'Yapay zekâ asistanı henüz ayarlanmadı. Site yöneticisi ANTHROPIC_API_KEY değişkenini eklemeli.' });
-    if (!(await plusMod.aiAllowed(user, req))) return send(res, 403, { error: 'Programını yapay zekânın kurup takip etmesi STUDYHERE+ Yapay Zekâ paketinde.' });
+    if (!(await plusMod.aiAllowed(user, req))) return send(res, 403, { error: 'Programını yapay zekânın kurup takip etmesi StudyHere+ Yapay Zekâ paketinde.' });
     const message = String(body.message || '').trim().slice(0, 2000);
     if (!message) return send(res, 400, { error: 'Mesaj boş.' });
     if (limited('ai:' + user.id, 6, 60e3)) return send(res, 429, { error: 'Biraz yavaş: dakikada en fazla 6 mesaj.' });
@@ -379,8 +386,8 @@ const routes = {
     send(res, 200, { ok: true, user: publicUser(await q.userById(user.id)) });
   },
 };
-Object.assign(routes, plusMod.routes, roomsMod.routes);
-const dynRoutes = [...plusMod.dyn, ...roomsMod.dyn];
+Object.assign(routes, plusMod.routes, roomsMod.routes, lessonsMod.routes);
+const dynRoutes = [...plusMod.dyn, ...roomsMod.dyn, ...lessonsMod.dyn];
 
 async function api(req, res, pathname, query) {
   // CSRF koruması: durum değiştiren isteklerde özel başlık ve aynı köken
@@ -438,9 +445,11 @@ const gmail = require('./lib/gmail');
 const isLoopback = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['x-forwarded-for'];
 const ADMINS = new Set(String(process.env.ADMIN_USERNAMES || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
 async function isAdmin(req) {
-  if (isLoopback(req)) return true; // kendi bilgisayarında çalışan sunucuda sahibi yöneticidir
   const u = await currentUser(req);
-  return !!(u && ADMINS.has(u.username.toLowerCase()));
+  if (!u) return false;
+  if (ADMINS.has(u.username.toLowerCase())) return true;
+  const r = await db.get('SELECT role FROM roles WHERE user_id = ?', u.id);
+  return !!(r && r.role === 'admin');
 }
 const redirectUri = req => `${isHttps(req) ? 'https' : 'http'}://${req.headers.host}/oauth/google/callback`;
 const formTokens = new Map();
@@ -463,14 +472,15 @@ function adminPage(res, status, body) {
   res.end(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>E-posta ayarları · ${APP_NAME}</title>
 <style>body{margin:0;font:15px/1.55 system-ui,Segoe UI,sans-serif;background:#f7f9ff;color:#141a2b}main{max-width:720px;margin:0 auto;padding:32px 18px}h1{font-size:28px;margin:0 0 6px}
 .card{background:#fff;border:1px solid #dfe6f5;border-radius:16px;padding:18px 20px;margin:16px 0}.ok{color:#0b8a5e}.err{color:#c62f42}.muted{color:#5b6680;font-size:14px}
-code{background:#eef4ff;padding:2px 6px;border-radius:6px;word-break:break-all}.btn{display:inline-block;background:linear-gradient(135deg,#2b7fff,#ff3d8b);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:600;text-decoration:none;cursor:pointer;font-size:14px}
+code{background:#eef4ff;padding:2px 6px;border-radius:6px;word-break:break-all}.btn{display:inline-block;background:linear-gradient(135deg,#1f6fff,#2aa8ff);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:600;text-decoration:none;cursor:pointer;font-size:14px}
 .btn.alt{background:#fff;color:#c62f42;border:1px solid #dfe6f5}input{border:1px solid #dfe6f5;border-radius:10px;padding:9px 11px;font:inherit;min-width:240px}ol li{margin:6px 0}a{color:#2b7fff}</style></head>
-<body><main><p><a href="/">← STUDYHERE'e dön</a></p>${body}</main></body></html>`);
+<body><main><p><a href="/">← StudyHere'e dön</a></p>${body}</main></body></html>`);
 }
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function adminRoutes(req, res, pathname, query) {
-  if (!(await isAdmin(req))) return adminPage(res, 403, '<h1>Yetki yok</h1><p>Bu sayfa yalnızca site yöneticisi içindir. Yönetici hesabıyla giriş yapıp tekrar dene.</p>');
+  // E-posta ayarları: yönetici hesabı ya da sunucunun çalıştığı bilgisayarın kendisi
+  if (!isLoopback(req) && !(await isAdmin(req))) return adminPage(res, 403, '<h1>Yetki yok</h1><p>Bu sayfa yalnızca site yöneticisi içindir. Yönetici hesabıyla giriş yapıp tekrar dene.</p>');
 
   if (pathname === '/oauth/google/start') {
     if (!gmail.clientConfigured()) return adminPage(res, 400, '<h1>Google OAuth ayarlı değil</h1><p>GOOGLE_CLIENT_ID ve GOOGLE_CLIENT_SECRET eksik.</p>');

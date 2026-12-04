@@ -2,12 +2,14 @@
   "name": "yks27-ajanda",
   "version": "1.0.0",
   "private": true,
-  "description": "YKS 2027 çalışma ajandası: üyelik, e-posta doğrulama, günlük/haftalık/aylık program, deneme net takibi.",
+  "description": "StudyHere çalışma ajandası (LGS, YKS, YDS, ALES, KPSS): üyelik, günlük/haftalık/aylık program, deneme analizleri, Pini asistanı.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check-plan.js",
-    "seed:demo": "node scripts/seed-demo.js"
+    "seed:demo": "node scripts/seed-demo.js",
+    "seed:admin": "node scripts/seed-admin.js",
+    "seed:teacher": "node scripts/seed-teacher.js"
   },
   "engines": {
     "node": ">=22.13"

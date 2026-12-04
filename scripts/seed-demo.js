@@ -57,7 +57,7 @@ function makePassword() {
   const settings = Object.assign({}, Y.DEFAULTS, { startDate, speed: 1.25 });
 
   const profile = {
-    school: 'Örnek Anadolu Lisesi', grade: '12. sınıf', field: 'Sayısal', city: 'İzmir',
+    exam: 'yks', school: 'Örnek Anadolu Lisesi', grade: '12. sınıf', field: 'Sayısal', city: 'İzmir',
     university: 'Ege Üniversitesi', department: 'Bilgisayar Mühendisliği', targetRank: 100000,
     dailyHours: '8', schoolHours: 'Hafta içi 08:20–15:30', restDay: '', resources: '345, Bilgi Sarmal, 3D, Orijinal, Eyüp B',
     favTeachers: 'Eyüp Boncuk, Özcan Aykın, Görkem Şahin',

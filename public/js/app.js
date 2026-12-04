@@ -1,4 +1,4 @@
-/* STUDYHERE — arayüz çekirdeği. Ek sayfalar (kaynaklar, odak, oda, plus) window.SH ile kaydolur. */
+/* StudyHere — arayüz çekirdeği. Ek sayfalar (kaynaklar, odak, oda, plus) window.SH ile kaydolur. */
 (function () {
   'use strict';
   const Y = window.YKS, CH = window.YKSCharts, CAT = window.YKS_CATALOG, dt = Y.date;
@@ -8,9 +8,10 @@
   const fmtMin = m => { m = Math.round(m); if (m < 60) return m + ' dk'; const h = Math.floor(m / 60), r = m % 60; return h + ' sa' + (r ? ' ' + String(r).padStart(2, '0') + ' dk' : ''); };
   const mmss = m => m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ':00' : m + ' dk';
   const sign = v => (v > 0 ? '+' : '') + r2(v);
-  const SUBJ_LABEL = { mat: 'Matematik', geo: 'Geometri', fiz: 'Fizik', kim: 'Kimya', bio: 'Biyoloji', tur: 'Türkçe', sos: 'Sosyal', mix: 'Karma', deneme: 'Deneme', custom: 'Kendi' };
-  const SUBJ_CLS = { mat: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tyt', sos: 'sos', mix: 'rut', deneme: 'den', custom: 'den' };
-  const GRADES = ['9. sınıf', '10. sınıf', '11. sınıf', '12. sınıf', 'Mezun'];
+  const SUBJ_LABEL = { mat: 'Matematik', geo: 'Geometri', fiz: 'Fizik', kim: 'Kimya', bio: 'Biyoloji', tur: 'Türkçe', sos: 'Sosyal', fen: 'Fen Bilimleri', ing: 'İngilizce', mix: 'Karma', deneme: 'Deneme', custom: 'Kendi' };
+  const SUBJ_CLS = { mat: 'mat', geo: 'geo', fiz: 'fiz', kim: 'kim', bio: 'bio', tur: 'tyt', sos: 'sos', fen: 'kim', ing: 'geo', mix: 'rut', deneme: 'den', custom: 'den' };
+  const GRADES_BY = { yks: ['9. sınıf', '10. sınıf', '11. sınıf', '12. sınıf', 'Mezun'], lgs: ['7. sınıf', '8. sınıf'], yds: ['Lise', 'Üniversite', 'Mezun', 'Çalışıyorum'], ales: ['Üniversite son sınıf', 'Mezun', 'Yüksek lisans', 'Çalışıyorum'], kpss: ['Üniversite son sınıf', 'Mezun', 'Çalışıyorum'] };
+  const GRADES = GRADES_BY.yks;
   const FIELDS = ['Sayısal', 'Eşit Ağırlık', 'Sözel', 'Dil'];
   const ICON = {
     sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -36,15 +37,31 @@
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
+    day: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="12" cy="15.5" r="2.2"/></svg>',
+    week: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9.5h18M7.5 9.5V21M12 9.5V21M16.5 9.5V21"/></svg>',
+    month: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h2M11 14h2M15 14h2M7 18h2M11 18h2"/></svg>',
+    compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
+    menu: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
   };
-  const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.9 0-7 3-7 6.8C5 14.5 12 21.5 12 21.5s7-7 7-12.2c0-3.8-3.1-6.8-7-6.8z" fill="#fff"/><circle cx="12" cy="9.3" r="2.9" fill="#ff3d8b"/></svg>';
-  const LOGO = '<span class="logo-mark">' + PIN_SVG + '</span><span><span class="w1">STUDY</span><span class="w2">HERE</span></span>';
-  const THEMES = [['beyaz', 'Beyaz kağıt'], ['saman', 'Saman kağıdı'], ['siyah', 'Siyah kağıt']];
-  const ROLE_LABEL = { student: 'Öğrenci', counselor: 'Uzman danışman', mentor: 'Derece öğrencisi', admin: 'Yönetici' };
+  // Pini: StudyHere'in damla maskotu (logo, programdaki madde imleci ve yapay zekâ asistanı)
+  const PINI = '<svg class="pini" viewBox="0 0 100 124" aria-hidden="true">'
+    + '<path d="M25 72C18 78 14 84 12 92" stroke="#1f7cf0" stroke-width="5.5" stroke-linecap="round" fill="none"/>'
+    + '<g class="pini-wave"><path d="M76 68C84 62 88 52 89 42" stroke="#1f7cf0" stroke-width="5.5" stroke-linecap="round" fill="none"/><circle cx="89.5" cy="38.5" r="4.6" fill="#1f7cf0"/></g>'
+    + '<path d="M50 120C44 107 21 90 21 64C21 47 34 34 50 34C66 34 79 47 79 64C79 90 56 107 50 120Z" fill="#1f7cf0"/>'
+    + '<path d="M29 58C30 48 37 41 46 39" stroke="#fff" stroke-opacity=".38" stroke-width="4" stroke-linecap="round" fill="none"/>'
+    + '<rect x="37" y="6" width="26" height="25" rx="2" fill="#fff" stroke="#cdd7e5" stroke-width="1.4"/><path d="M42 13h16M42 18h16M42 23h11" stroke="#9aabc2" stroke-width="2.2" stroke-linecap="round"/>'
+    + '<rect x="30" y="27" width="40" height="9" rx="3.5" fill="#0b1626"/>'
+    + '<ellipse cx="40" cy="61" rx="8.6" ry="9.6" fill="#fff" stroke="#0b1626" stroke-width="1.6"/><ellipse cx="60" cy="61" rx="8.6" ry="9.6" fill="#fff" stroke="#0b1626" stroke-width="1.6"/>'
+    + '<circle cx="42" cy="60" r="4.4" fill="#0b1626"/><circle cx="62" cy="60" r="4.4" fill="#0b1626"/><circle cx="43.6" cy="58.2" r="1.5" fill="#fff"/><circle cx="63.6" cy="58.2" r="1.5" fill="#fff"/>'
+    + '<path d="M43 79Q50 85 57 79" stroke="#0b1626" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>';
+  const LOGO = '<span class="logo-mark">' + PINI + '</span><span class="logo-w"><span class="w1">Study</span><span class="w2">Here</span></span>';
+  const THEMES = [['beyaz', 'Gündüz modu', 'sun'], ['siyah', 'Gece modu', 'moon']];
+  const themeBtn = (k, n, ic, cur, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-theme-set="${k}" aria-pressed="${cur === k}"><span class="tm-ico tm-${ic}">${ICON[ic]}</span>${n}</button>`;
+  const ROLE_LABEL = { student: 'Öğrenci', counselor: 'Uzman danışman', mentor: 'Derece öğrencisi', teacher: 'Öğretmen', admin: 'Yönetici' };
   const VIEWS = {}, profileCards = [];
-  const BOT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="18" width="40" height="32" rx="12" fill="#fff"/><rect x="29" y="8" width="6" height="10" rx="3" fill="#fff"/><circle cx="32" cy="8" r="4" fill="#ffd166"/><circle cx="24" cy="33" r="5" fill="#2b7fff"/><circle cx="40" cy="33" r="5" fill="#2b7fff"/><circle cx="25.5" cy="31.5" r="1.6" fill="#fff"/><circle cx="41.5" cy="31.5" r="1.6" fill="#fff"/><path d="M25 42c4 3 10 3 14 0" stroke="#ff3d8b" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="6" y="28" width="6" height="12" rx="3" fill="#fff"/><rect x="52" y="28" width="6" height="12" rx="3" fill="#fff"/></svg>';
+  const BOT_SVG = PINI;
 
-  const S = { user: null, progress: null, profile: null, settings: null, exams: null, program: null, library: null, plan: null, today: dt.todayISO(), mailConfigured: false, aiConfigured: false, aiAllowed: false, role: 'student', sub: null, coach: null, remote: null, own: null, layoutEdit: null, auth: {}, view: null, chat: { open: false, loaded: false, busy: false, msgs: [], left: null } };
+  const S = { piniKey: null, authExam: 'yks', user: null, progress: null, profile: null, settings: null, exams: null, program: null, library: null, plan: null, today: dt.todayISO(), mailConfigured: false, aiConfigured: false, aiAllowed: false, role: 'student', sub: null, coach: null, remote: null, own: null, layoutEdit: null, auth: {}, view: null, chat: { open: false, loaded: false, busy: false, msgs: [], left: null } };
   const normLibrary = l => ({ books: Array.isArray(l && l.books) ? l.books : [], videos: Array.isArray(l && l.videos) ? l.videos : [] });
   const dataUrl = key => (S.remote ? '/api/coach/students/' + encodeURIComponent(S.remote.id) + '/data/' : '/api/data/') + key;
 
@@ -80,7 +97,7 @@
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3400);
   }
 
-  const defaultProfile = () => ({ school: '', grade: '', field: 'Sayısal', city: '', university: '', department: '', targetRank: 100000, dailyHours: '', schoolHours: '', restDay: '', resources: '', favTeachers: '', why: '', strengths: '', weakTopics: [], quotes: [], journal: [], avatar: '', targetNets: { tyt: 90, amat: 25, fiz: 8, kim: 9, bio: 9, ayt: 50 } });
+  const defaultProfile = () => ({ exam: 'yks', targetScore: '', school: '', grade: '', field: 'Sayısal', city: '', university: '', department: '', targetRank: 100000, dailyHours: '', schoolHours: '', restDay: '', resources: '', favTeachers: '', why: '', strengths: '', weakTopics: [], quotes: [], journal: [], avatar: '', targetNets: { tyt: 90, amat: 25, fiz: 8, kim: 9, bio: 9, ayt: 50, lgs: 70, yds: 60, ales: 70, kpss: 85 } });
 
   // ---------- açılış ----------
   async function boot() {
@@ -92,20 +109,27 @@
     S.aiAllowed = !!me.aiAllowed; S.role = me.role || 'student'; S.sub = me.sub || null; S.coach = me.coach || null; S.coachTouch = me.coachTouch || null; S.coachInfo = me.coachInfo || null;
     S.remote = null; S.own = null;
     applyData(me.data || {}, false);
+    if (adminMode()) location.hash = '#yonetim';
     renderShell();
     route(true);
+    if (S.welcome) { S.welcome = false; toast(`Pini: ${examDef().name} programını senin için kurdum! Saatleri ve dersleri dilediğin gibi değiştirebilirsin.`); }
   }
   function applyData(d, remote) {
     S.progress = Y.normalizeProgress(d.progress);
     S.library = normLibrary(d.library);
     S.profile = Object.assign(defaultProfile(), d.profile || {});
+    if (!Y.EXAMS[S.profile.exam]) S.profile.exam = 'yks';
     S.profile.targetNets = Object.assign(defaultProfile().targetNets, S.profile.targetNets || {});
     S.settings = Object.assign({}, Y.DEFAULTS, d.settings || {});
-    S.exams = Object.assign({ tyt: [], ayt: [] }, d.exams || {});
+    // Yeni hesap: geri sayım hazırlandığı sınavın ilk oturumuna kurulur
+    if (!d.settings) S.settings.examDate = Y.nextSession(S.profile.exam, S.today).date;
+    S.exams = Object.assign({ tyt: [], ayt: [], lgs: [], yds: [], ales: [], kpss: [] }, d.exams || {});
     if (d.program) S.program = Y.normProgram(d.program, S.today);
     else {
-      // Eski hesaplar hazır programla devam eder; yeni hesaplar boş başlar
-      S.program = Y.normProgram({ start: S.today, template: { enabled: !!d.settings } }, S.today);
+      // Eski hesaplar hazır programla devam eder; yeni hesaplara hazırlandığı sınava (YKS'de alanına) uygun hazır program kurulur
+      S.program = Y.normProgram({ start: S.today, template: { enabled: !!d.settings && S.profile.exam === 'yks' } }, S.today);
+      const R = window.STUDY_READY;
+      if (!d.settings && !remote && !S.isAdmin && R) { R.apply(S.program, R.recommend(S.profile), { from: S.today, examDate: S.settings.examDate }); S.welcome = true; }
       save('program');
     }
     if (!d.settings) save('settings');
@@ -136,7 +160,12 @@
   }
   setInterval(() => {
     const t = dt.todayISO();
-    if (t !== S.today && S.plan) { S.today = t; rebuild(); renderShell(); route(); }
+    if (t !== S.today && S.plan) { S.today = t; rebuild(); renderShell(); route(); return; }
+    // Pini saat ilerledikçe sıradaki maddeye geçer (yazı yazılırken sayfa yenilenmez)
+    if (S.view && S.view.name === 'day' && clampDay(S.view.date || S.today) === S.today && !(document.activeElement && document.activeElement.closest('input, textarea, select'))) {
+      const day = planDay(S.today);
+      if (day && piniKeyFor(day) !== S.piniKey) rerender();
+    }
   }, 60000);
 
   const planDay = d => { const i = S.plan.byDate[d]; return i === undefined ? null : S.plan.days[i]; };
@@ -145,8 +174,18 @@
   const initials = () => ((S.user.firstName || '?')[0] + (S.user.lastName || '')[0]).toLocaleUpperCase('tr');
   const avatarHTML = cls => `<span class="avatar ${cls || ''}">${S.profile.avatar ? `<img src="${esc(S.profile.avatar)}" alt="">` : esc(initials())}</span>`;
 
-  // ---------- geri sayım ----------
-  const examTarget = () => Date.parse(`${S.settings.examDate || Y.DEFAULTS.examDate}T10:15:00+03:00`);
+  // ---------- sınav ve geri sayım ----------
+  const examK = () => Y.examKind(S.profile);
+  const examDef = () => Y.EXAMS[examK()];
+  const adminMode = () => !!S.isAdmin && !S.remote;
+  const examTimeOf = date => { const ses = Y.sessionOf(examK(), date); return ses ? ses.time : examK() === 'lgs' ? '09:30' : '10:15'; };
+  const examTarget = () => { const d = S.settings.examDate || Y.DEFAULTS.examDate; return Date.parse(`${d}T${examTimeOf(d)}:00+03:00`); };
+  function cdTarget() {
+    if (S.settings && S.profile) return examTarget();
+    const ses = Y.nextSession(S.authExam || 'yks', dt.todayISO());
+    return Date.parse(`${ses.date}T${ses.time}:00+03:00`);
+  }
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function cdParts(target) {
     let ms = Math.max(0, (target || examTarget()) - Date.now());
     const d = Math.floor(ms / 864e5); ms -= d * 864e5;
@@ -156,97 +195,137 @@
   }
   const p2 = n => String(n).padStart(2, '0');
   function tick() {
-    const target = S.settings ? examTarget() : Date.parse(`${Y.DEFAULTS.examDate}T10:15:00+03:00`);
-    const c = cdParts(target);
+    const target = cdTarget(), c = cdParts(target);
     document.querySelectorAll('[data-cd]').forEach(el => {
       const k = el.dataset.cd;
-      el.textContent = k === 'd' ? c.d : k === 'h' ? p2(c.h) : k === 'm' ? p2(c.m) : k === 's' ? p2(c.s) : '';
+      const v = k === 'd' ? String(c.d) : k === 'h' ? p2(c.h) : k === 'm' ? p2(c.m) : k === 's' ? p2(c.s) : '';
+      if (el.textContent === v) return;
+      const first = el.textContent === '–';
+      el.textContent = v;
+      // Değişen rakam kısa bir sıçrama yapar
+      if (el.dataset.anim != null && !first && !reduceMotion) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     });
+    // Hazırlık yolculuğu: programın başlangıcından sınava kadar geçen süre
+    const bars = document.querySelectorAll('[data-cd-pct]');
+    if (bars.length && S.plan) {
+      const from = Date.parse(S.plan.start + 'T00:00:00+03:00'), pct = Math.max(0, Math.min(100, (Date.now() - from) / Math.max(1, target - from) * 100));
+      bars.forEach(el => { el.style.width = pct.toFixed(2) + '%'; });
+      document.querySelectorAll('[data-cd-pcttxt]').forEach(el => { el.textContent = '%' + Math.floor(pct); });
+    }
   }
   setInterval(tick, 1000);
   const fmtLong = d => dt.fmtDate(d) + ' ' + Y.WD[dt.dow(d)];
-  const examLines = () => `<div class="exams"><span><i></i>TYT: ${fmtLong(S.plan.exam)}, 10:15</span><span class="ayt"><i></i>AYT: ${fmtLong(S.plan.ayt)}, 10:15</span></div>`;
-  const cdBoxes = () => `<div class="cd-boxes" aria-live="off"><div><b data-cd="d">–</b><small>gün</small></div><div><b data-cd="h">–</b><small>saat</small></div><div><b data-cd="m">–</b><small>dakika</small></div><div><b data-cd="s">–</b><small>saniye</small></div></div>`;
+  function examLines() {
+    const k = examK(), E = Y.EXAMS[k];
+    if (k === 'yks') return `<div class="exams"><span><i></i>TYT: ${fmtLong(S.plan.exam)}, 10:15</span><span class="ayt"><i></i>AYT: ${fmtLong(S.plan.ayt)}, 10:15</span></div>`;
+    const ses = Y.sessionOf(k, S.plan.exam);
+    const later = E.sessions.filter(x => x.date > S.today && x.date !== S.plan.exam);
+    return `<div class="exams"><span><i></i>${esc(ses ? ses.label : E.name)}: ${fmtLong(S.plan.exam)}, ${examTimeOf(S.plan.exam)}</span>${later.map(x => `<span class="ayt"><i></i>${esc(x.label)}: ${fmtLong(x.date)}</span>`).join('')}</div>`;
+  }
+  const cdBoxes = () => `<div class="cd-boxes" aria-live="off"><div><b data-cd="d" data-anim>–</b><small>gün</small></div><div><b data-cd="h" data-anim>–</b><small>saat</small></div><div><b data-cd="m" data-anim>–</b><small>dakika</small></div><div class="cd-sec"><b data-cd="s" data-anim>–</b><small>saniye</small></div></div>`;
+  // Hazırlanılan sınavın canlı geri sayım kartı
+  function countdownCard(d) {
+    const E = examDef();
+    return `<section class="countdown" aria-label="${esc(E.dat)} kalan süre">
+      <div class="cd-info"><span class="cd-badge">${esc(E.name)} ${S.plan.exam.slice(0, 4)}</span><h2>${esc(E.dat)} kalan süre</h2><p>${quoteHTML(quoteFor(d || S.today))}</p>${examLines()}
+        <div class="cd-prog"><span><i data-cd-pct></i></span><small>Hazırlık yolunun <b data-cd-pcttxt>%0</b> kadarı geride</small></div></div>
+      ${cdBoxes()}<span class="cd-pini">${PINI}</span></section>`;
+  }
 
-  // ---------- kabuk ----------
+  // ---------- kabuk: solda alt alta menü ----------
+  function navItems() {
+    if (adminMode()) return [['yonetim', '#yonetim', ICON.shield, 'Yönetim paneli']];
+    const isCoach = S.role === 'counselor' || S.role === 'mentor';
+    const items = [
+      ['bugun', '#bugun', ICON.day, 'Günlük program'],
+      ['hafta', '#hafta', ICON.week, 'Haftalık program'],
+      ['ay', '#ay', ICON.month, 'Aylık program'],
+      ['deneme', '#' + examDef().types[0], ICON.chart, 'Deneme analizleri'],
+      ['kaynaklar', '#kaynaklar', ICON.lib, 'Kaynaklarım'],
+      ['odak', '#odak', ICON.timer, 'Odaklanma'],
+    ];
+    if (!S.remote) items.push(['oda', '#oda', ICON.users, 'Çalışma odası'], ['online', '#online', ICON.video, 'Online Ders'], ['plus', '#plus', ICON.crown, 'StudyHere+']);
+    if (isCoach && !S.remote) items.push(['ogrencilerim', '#ogrencilerim', ICON.users, 'Öğrencilerim']);
+    return items;
+  }
   function renderShell() {
     const theme = document.documentElement.getAttribute('data-theme') || 'beyaz';
     const isCoach = S.role === 'counselor' || S.role === 'mentor';
+    const admin = adminMode();
     const themeName = (THEMES.find(x => x[0] === theme) || THEMES[0])[1];
-    const showFab = !S.remote;
+    const showFab = !S.remote && !admin;
+    const E = examDef();
+    const home = admin ? '#yonetim' : '#bugun';
+    const sideCd = admin ? '<div class="side-admin">' + ICON.shield + '<span><b>Yönetim hesabı</b><small>Kullanıcıları, rolleri ve paketleri buradan atarsın.</small></span></div>'
+      : `<a class="side-cd" href="#bugun" title="${esc(E.full)}"><small>${esc(E.dat)} kalan</small><b><span data-cd="d" data-anim>–</span> gün</b><span class="hms"><span data-cd="h">–</span>:<span data-cd="m">–</span>:<span data-cd="s" data-anim>–</span></span></a>`;
     root.innerHTML = `
       ${S.remote ? `<div class="remote-bar" role="status">${ICON.users}<span><b>${esc(S.remote.name)}</b> (@${esc(S.remote.username)}) öğrencisinin hesabındasın. Yaptığın değişiklikler öğrencinin programına kaydedilir.</span><button class="btn sm" type="button" data-act="remote-exit">Kendi hesabıma dön</button></div>` : ''}
-      <header class="top"><div class="top-in">
-        <a class="logo" href="#bugun" aria-label="STUDYHERE ana sayfa">${LOGO}</a>
-        <nav class="nav" aria-label="Ana menü">
-          <a href="#bugun" data-nav="bugun">Bugün</a><a href="#hafta" data-nav="hafta">Haftalık</a><a href="#ay" data-nav="ay">Aylık</a>
-          <a href="#tyt" data-nav="deneme">Denemeler</a><a href="#kaynaklar" data-nav="kaynaklar">Kaynaklarım</a><a href="#odak" data-nav="odak">Odak</a>
-          ${S.remote ? '' : '<a href="#oda" data-nav="oda">Çalışma Odası</a><a href="#plus" data-nav="plus" class="nav-plus">STUDYHERE<b>+</b></a>'}
-          ${isCoach && !S.remote ? '<a href="#ogrencilerim" data-nav="ogrencilerim">Öğrencilerim</a>' : ''}
-          ${S.isAdmin && !S.remote ? '<a href="#yonetim" data-nav="yonetim">Yönetim</a>' : ''}
-        </nav>
-        <div class="top-r">
-          <span class="cd-pill" title="TYT’ye kalan süre"><b data-cd="d">–</b><span>g</span><b data-cd="h">–</b><span>s</span><b data-cd="m">–</b><span>d</span><span class="cd-s"><b data-cd="s">–</b><span>sn</span></span></span>
-          <a class="focus-pill" id="focusPill" href="#odak" hidden></a>
-          <button class="icon-btn paper-btn" type="button" data-act="theme-next" aria-label="Kağıt: ${themeName}. Değiştir" title="Kağıt: ${themeName} (değiştir)"><span class="sw sw-${theme}"></span></button>
-          <button class="avatar" type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Profil menüsü">${S.profile.avatar ? `<img src="${esc(S.profile.avatar)}" alt="">` : esc(initials())}</button>
-          <div class="menu" id="userMenu" hidden>
-            <div class="who"><b>${esc(S.user.firstName + ' ' + S.user.lastName)}</b><span>@${esc(S.user.username)}${S.remote ? ' · öğrenci hesabı' : ' · ' + esc(ROLE_LABEL[S.role] || 'Öğrenci')}</span></div>
-            <a href="#profil" data-act="menu-close">${ICON.user} Profilim</a>
-            ${isCoach && !S.remote ? `<a href="#ogrencilerim" data-act="menu-close">${ICON.users} Öğrencilerim</a><a href="#koc/${esc(S.user.username)}" data-act="menu-close">${ICON.crown} Koç profilim</a>` : ''}
-            <a href="#kaynaklar" data-act="menu-close">${ICON.lib} Kaynaklarım</a>
-            <a href="#odak" data-act="menu-close">${ICON.timer} Odak zamanlayıcısı</a>
-            ${S.remote ? '' : `<a href="#plus" data-act="menu-close">${ICON.crown} STUDYHERE+${S.sub ? ' · aktif' : ''}</a>`}
-            <a href="#profil/ayarlar" data-act="menu-close">${ICON.gear} Program ayarları</a>
-            ${S.isAdmin && !S.remote ? `<a href="#yonetim" data-act="menu-close">${ICON.shield} Yönetim paneli</a><a href="/admin/eposta">${ICON.send} E-posta ayarları</a>` : ''}
-            <div class="menu-sec">Kağıt</div>
-            <div class="themes">${THEMES.map(([k, n]) => `<button type="button" data-theme-set="${k}" aria-pressed="${theme === k}"><span class="sw sw-${k}"></span>${n}</button>`).join('')}</div>
-            ${S.remote ? `<button type="button" data-act="remote-exit">${ICON.out} Kendi hesabıma dön</button>` : `<button type="button" data-act="logout">${ICON.out} Çıkış yap</button>`}
-          </div>
-          <span class="save" id="saveState" aria-live="polite"></span>
+      <div class="shell">
+        <aside class="side" id="side" aria-label="Ana menü">
+          <div class="side-head"><a class="logo" href="${home}" aria-label="StudyHere ana sayfa">${LOGO}</a><button class="side-x" type="button" data-act="nav-close" aria-label="Menüyü kapat" title="Menüyü kapat">×</button></div>
+          ${sideCd}
+          <nav class="snav" aria-label="Ana menü">${navItems().map(([k, h, ic, l]) => `<a href="${h}" data-nav="${k}" class="${k === 'plus' ? 'nav-plus' : ''}">${ic}<span>${k === 'plus' ? 'Study<b>Here+</b>' : esc(l)}</span></a>`).join('')}</nav>
+          <div class="side-foot">${admin ? '' : `<span>${esc(E.name)} · ${esc(E.full)}</span>`}</div>
+        </aside>
+        <div class="side-scrim" data-act="nav-close" aria-hidden="true"></div>
+        <div class="main">
+          <header class="top"><div class="top-in">
+            <button class="nav-tog" type="button" data-act="nav-toggle" aria-label="Menüyü aç/kapat" aria-controls="side" aria-expanded="false">${ICON.menu}<span>Menü</span></button>
+            <a class="logo logo-sm" href="${home}" aria-label="StudyHere ana sayfa">${LOGO}</a>
+            <span class="sp"></span>
+            <div class="top-r">
+              ${admin ? '' : `<span class="cd-pill" title="${esc(E.dat)} kalan süre"><em>${esc(E.name)}</em><b data-cd="d">–</b><span>g</span><b data-cd="h">–</b><span>s</span><b data-cd="m">–</b><span>d</span><span class="cd-s"><b data-cd="s">–</b><span>sn</span></span></span>`}
+              <a class="focus-pill" id="focusPill" href="#odak" hidden></a>
+              <button class="icon-btn mode-btn" type="button" data-act="theme-next" aria-label="${theme === 'siyah' ? 'Gündüz moduna geç' : 'Gece moduna geç'}" title="${themeName} · ${theme === 'siyah' ? 'Gündüz moduna geç' : 'Gece moduna geç'}">${theme === 'siyah' ? ICON.sun : ICON.moon}</button>
+              <button class="avatar" type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Profil menüsü">${S.profile.avatar ? `<img src="${esc(S.profile.avatar)}" alt="">` : esc(initials())}</button>
+              <div class="menu" id="userMenu" hidden>
+                <div class="who"><b>${esc(S.user.firstName + ' ' + S.user.lastName)}</b><span>@${esc(S.user.username)}${S.remote ? ' · öğrenci hesabı' : ' · ' + esc(admin ? 'Yönetici' : ROLE_LABEL[S.role] || 'Öğrenci')}</span></div>
+                ${admin ? `<a href="#yonetim" data-act="menu-close">${ICON.shield} Yönetim paneli</a><a href="/admin/eposta">${ICON.send} E-posta ayarları</a>` : `
+                <a href="#profil" data-act="menu-close">${ICON.user} Profilim</a>
+                ${isCoach && !S.remote ? `<a href="#ogrencilerim" data-act="menu-close">${ICON.users} Öğrencilerim</a><a href="#koc/${esc(S.user.username)}" data-act="menu-close">${ICON.crown} Koç profilim</a>` : ''}
+                ${S.remote ? '' : `<a href="#plus" data-act="menu-close">${ICON.crown} StudyHere+${S.sub ? ' · aktif' : ''}</a>`}
+                <a href="#profil/ayarlar" data-act="menu-close">${ICON.gear} Program ayarları</a>`}
+                <div class="menu-sec">Görünüm</div>
+                <div class="themes">${THEMES.map(([k, n, ic]) => themeBtn(k, n, ic, theme)).join('')}</div>
+                ${S.remote ? `<button type="button" data-act="remote-exit">${ICON.out} Kendi hesabıma dön</button>` : `<button type="button" data-act="logout">${ICON.out} Çıkış yap</button>`}
+              </div>
+              <span class="save" id="saveState" aria-live="polite"></span>
+            </div>
+          </div></header>
+          <main class="wrap" id="view"></main>
         </div>
-      </div></header>
-      <main class="wrap" id="view"></main>
-      ${showFab ? `<button class="bot-fab" type="button" data-act="chat" aria-label="STUDYHERE AI asistanını aç">${BOT_SVG}<span class="dot"></span>${S.plan && S.plan.empty ? '<span class="tip">Programını birlikte kuralım!</span>' : ''}</button>
-      <section class="bot-panel" id="botPanel" hidden aria-label="STUDYHERE AI sohbeti"></section>` : ''}`;
+      </div>
+      ${showFab ? `<button class="bot-fab" type="button" data-act="chat" aria-label="Pini ile konuş">${PINI}<span class="dot"></span>${S.plan && S.plan.empty ? '<span class="tip">Merhaba, ben Pini! Programını birlikte kuralım.</span>' : ''}</button>
+      <section class="bot-panel" id="botPanel" hidden aria-label="Pini sohbeti"></section>` : ''}`;
+    // Menü ilk açılışta kapalı; geniş ekranda son seçim hatırlanır
+    if (!navInit) { navInit = true; let o = false; try { o = !narrow() && localStorage.getItem('sh-nav') === '1'; } catch (e) {} document.body.classList.toggle('nav-open', o); }
+    setNav(document.body.classList.contains('nav-open'), true);
     tick();
     if (S.chat.open && showFab) renderChat();
     if (window.SH && SH.onShell) SH.onShell.forEach(fn => { try { fn(); } catch (e) {} });
-    navFade();
   }
-  // Menü sığmadığında kenarları soldur, fare tekerleğiyle yatay kaydır, açık sayfayı görünür tut
-  function navFade() {
-    const n = document.querySelector('.nav');
-    if (!n) return;
-    const upd = () => {
-      const max = n.scrollWidth - n.clientWidth;
-      n.classList.toggle('fade-r', max > 2 && n.scrollLeft < max - 2);
-      n.classList.toggle('fade-l', max > 2 && n.scrollLeft > 2);
-    };
-    n.addEventListener('scroll', upd, { passive: true });
-    n.addEventListener('wheel', e => {
-      if (n.scrollWidth <= n.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      e.preventDefault(); n.scrollLeft += e.deltaY;
-    }, { passive: false });
-    navShow();
-    upd();
+  let navInit = false;
+  const narrowMQ = window.matchMedia('(max-width: 1023px)');
+  const narrow = () => narrowMQ.matches;
+  function setNav(open, quiet) {
+    document.body.classList.toggle('nav-open', open);
+    const b = document.querySelector('[data-act="nav-toggle"]');
+    if (b) { b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç'); }
+    const side = document.getElementById('side'); if (side) side.inert = !open;
+    if (!quiet && !narrow()) try { localStorage.setItem('sh-nav', open ? '1' : '0'); } catch (e) {}
   }
-  function navShow() {
-    const n = document.querySelector('.nav'), cur = n && n.querySelector('[aria-current="page"]');
-    if (!cur) return;
-    const l = cur.offsetLeft - n.offsetLeft, r = l + cur.offsetWidth;
-    if (l < n.scrollLeft) n.scrollLeft = l - 24;
-    else if (r > n.scrollLeft + n.clientWidth) n.scrollLeft = r - n.clientWidth + 24;
-  }
-  addEventListener('resize', () => { const n = document.querySelector('.nav'); if (n) n.dispatchEvent(new Event('scroll')); });
+  // Dar ekrana geçince açık menü içeriği kapatmasın
+  if (narrowMQ.addEventListener) narrowMQ.addEventListener('change', () => { if (narrow()) setNav(false, true); });
   let prevView = null;
   function route(scrollTop) {
     const [p, a, b] = location.hash.replace(/^#/, '').split('/');
     let nav = 'bugun';
-    if (p === 'gun' && /^\d{4}-\d{2}-\d{2}$/.test(a || '')) S.view = { name: 'day', date: a };
+    const types = examDef().types;
+    if (adminMode() && p !== 'yonetim') { nav = 'yonetim'; S.view = { name: 'yonetim' }; if (location.hash !== '#yonetim') history.replaceState(null, '', '#yonetim'); }
+    else if (p === 'gun' && /^\d{4}-\d{2}-\d{2}$/.test(a || '')) S.view = { name: 'day', date: a };
     else if (p === 'hafta') { nav = 'hafta'; S.view = { name: 'week', date: a }; }
     else if (p === 'ay') { nav = 'ay'; S.view = { name: 'month', ym: a }; }
-    else if (p === 'tyt' || p === 'ayt') { nav = 'deneme'; S.view = { name: 'exams', type: p, newDate: a === 'yeni' ? b : null, editId: a === 'duzenle' ? b : null }; }
+    else if (EXAM_TYPES.includes(p) || p === 'deneme') { nav = 'deneme'; S.view = { name: 'exams', type: types.includes(p) ? p : types[0], newDate: a === 'yeni' ? b : null, editId: a === 'duzenle' ? b : null }; }
     else if (p === 'profil') { nav = ''; S.view = { name: 'profile', section: a }; }
     else if (VIEWS[p]) { nav = VIEWS[p].nav || p; S.view = { name: p, a, b }; }
     else S.view = { name: 'day', date: S.today };
@@ -254,7 +333,7 @@
     prevView = S.view.name;
     if (S.view.name !== 'day') S.layoutEdit = null;
     document.querySelectorAll('[data-nav]').forEach(x => { if (x.dataset.nav === nav) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-    navShow();
+    if (narrow()) setNav(false, true);
     const um = document.getElementById('userMenu'); if (um) um.hidden = true;
     renderView();
     if (S.view.name === 'profile' && S.view.section === 'ayarlar') { const el = document.getElementById('ayarlar'); if (el) el.scrollIntoView({ block: 'start' }); }
@@ -274,7 +353,7 @@
       if (f) { updateExamNets(f); if (v.newDate || v.editId) f.closest('.card').scrollIntoView({ block: 'start' }); }
     }
     tick();
-    document.title = (({ day: 'Günlük', week: 'Haftalık', month: 'Aylık', exams: v.type === 'tyt' ? 'TYT Denemeleri' : 'AYT Denemeleri', profile: 'Profilim' }[v.name]) || (VIEWS[v.name] && VIEWS[v.name].title) || '') + ' · STUDYHERE';
+    document.title = (({ day: 'Günlük program', week: 'Haftalık program', month: 'Aylık program', exams: v.name === 'exams' ? examCfg(v.type).title : '', profile: 'Profilim' }[v.name]) || (VIEWS[v.name] && VIEWS[v.name].title) || '') + ' · StudyHere';
   }
   function rerender() { const y = window.scrollY; renderView(); window.scrollTo(0, y); }
   window.addEventListener('hashchange', () => { if (S.plan) route(true); });
@@ -284,6 +363,12 @@
   function quoteFor(d) {
     const list = Y.QUOTES;
     return list[Math.abs(dt.diffDays('2026-01-01', d)) % list.length];
+  }
+  // "Söz — Yazar" biçimindeki alıntıyı tırnak içinde söz + altında yazar olarak yazar
+  function quoteHTML(q) {
+    const i = String(q).lastIndexOf(' — ');
+    const text = i > 0 ? q.slice(0, i) : q, who = i > 0 ? q.slice(i + 3) : '';
+    return `“${esc(text)}”${who ? `<cite class="qcite">— ${esc(who)}</cite>` : ''}`;
   }
   function bySubject(days) {
     const out = {};
@@ -342,7 +427,8 @@
     const done = Y.isComplete(t, st);
     const movedTo = st.carried[t.key];
     const away = movedTo && movedTo !== 'yok' && !done;
-    const cls = [done ? 'done' : '', t.kind === 'soru' ? 'soru' : '', away ? 'away' : ''].join(' ');
+    const here = !!S.piniKey && t.key === S.piniKey;
+    const cls = [done ? 'done' : '', t.kind === 'soru' ? 'soru' : '', away ? 'away' : '', here ? 'pini-on' : ''].join(' ');
     let title = t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener"${ytParse(t.url) ? ` data-play="${esc(t.key)}"` : ''}>${esc(t.title)}</a>` : `<span>${t.kind === 'book' ? '<span class="badge">KİTAP</span>' : ''}${esc(t.title)}</span>`;
     if (away) title += `<span class="moved">→ ${dt.fmtShort(movedTo)} gününe taşındı</span>`;
     let sub = t.sub ? esc(t.sub) : '';
@@ -358,8 +444,18 @@
     else if (t.min) right = `<span>${t.min} dk</span>`;
     const isCustom = t.kind === 'custom' && !t.parent;
     const rm = isCustom ? `<button class="x" type="button" data-del="${esc(t.key)}" data-date="${d}" title="Görevi sil" aria-label="Görevi sil">×</button>` : `<button class="x" type="button" data-hide="${esc(t.key)}" title="Bu görevi programdan kaldır" aria-label="Görevi kaldır">×</button>`;
-    return `<li class="${cls}"><input type="checkbox" data-done="${esc(t.key)}" ${done ? 'checked' : ''} aria-label="${esc(t.title)} tamamlandı">
+    return `<li class="${cls}">${here ? `<span class="pini-cur" title="Pini: şu an buradasın">${PINI}</span>` : ''}<input type="checkbox" data-done="${esc(t.key)}" ${done ? 'checked' : ''} aria-label="${esc(t.title)} tamamlandı">
       <span class="t">${title}${sub ? `<span class="sub">${sub}</span>` : ''}</span><span class="r">${right}${rm}</span></li>`;
+  }
+  // Pini'nin durduğu madde: bugünün saatine göre şu anki bloktaki ilk bitmemiş görev; o blok bittiyse sıradaki
+  function piniKeyFor(day) {
+    const st = S.progress, n = new Date(), hm = p2(n.getHours()) + ':' + p2(n.getMinutes());
+    const blocks = day.blocks.filter(b => !b.brk && b.tasks && b.tasks.length);
+    let i = -1;
+    blocks.forEach((b, k) => { if ((b.time || '00:00') <= hm) i = k; });
+    const order = i > 0 ? blocks.slice(i).concat(blocks.slice(0, i)) : blocks;
+    for (const b of order) for (const t of b.tasks) if (!t.opt && !st.hidden[t.key] && !Y.isComplete(t, st)) return t.key;
+    return null;
   }
   const estOf = tasks => tasks.reduce((a, t) => a + (t.kind === 'video' ? t.min / speed() : t.kind === 'soru' ? (t.target || 0) * (t.perQ || 1.5) : (t.min || 0)), 0);
   const row = (time, inner) => `<div class="row"><div class="time">${esc(time)}</div>${inner}</div>`;
@@ -379,18 +475,22 @@
     if (opt.length) h += `<details class="opt"><summary>Ek videolar (isteğe bağlı) · ${opt.length} video · ${fmtMin(opt.reduce((a, t) => a + t.min, 0))}</summary><ul class="tasks">${opt.map(t => taskRow(t, day.date)).join('')}</ul></details>`;
     return row(b.time, h + '</div>');
   }
-  const EMPTY_SVG = `<svg viewBox="0 0 220 180" aria-hidden="true"><defs><linearGradient id="eg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2b7fff"/><stop offset=".55" stop-color="#5aa2ff"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient></defs>
-    <rect x="18" y="26" width="140" height="130" rx="18" fill="url(#eg)" opacity=".16"/><rect x="18" y="26" width="140" height="34" rx="18" fill="url(#eg)"/><rect x="44" y="14" width="10" height="26" rx="5" fill="#2b7fff"/><rect x="122" y="14" width="10" height="26" rx="5" fill="#2b7fff"/>
-    <g fill="#fff" opacity=".9"><rect x="34" y="72" width="24" height="18" rx="5"/><rect x="66" y="72" width="24" height="18" rx="5"/><rect x="98" y="72" width="24" height="18" rx="5"/><rect x="34" y="98" width="24" height="18" rx="5"/><rect x="66" y="98" width="24" height="18" rx="5"/><rect x="34" y="124" width="24" height="18" rx="5"/></g>
-    <rect x="98" y="98" width="24" height="18" rx="5" fill="#ff3d8b"/><g transform="translate(128 84)"><rect x="8" y="16" width="70" height="56" rx="20" fill="url(#eg)"/><rect x="40" y="2" width="6" height="16" rx="3" fill="#5aa2ff"/><circle cx="43" cy="3" r="6" fill="#ffd166"/><circle cx="31" cy="42" r="8" fill="#fff"/><circle cx="55" cy="42" r="8" fill="#fff"/><circle cx="33" cy="41" r="3.5" fill="#17142b"/><circle cx="57" cy="41" r="3.5" fill="#17142b"/><path d="M33 58c6 4 14 4 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g></svg>`;
-  const EX_PROMPTS = ['3 ayda AYT matematiği bitirmek istiyorum, günde 4 saatim var', 'Okuldan sonra 17:00–21:00 çalışabilirim, TYT’ye odaklanmak istiyorum', 'Haziran’a kadar sayısal derece programı istiyorum', 'Haftada 2 TYT, 1 AYT denemesi ekle'];
+  const EMPTY_SVG = `<div class="empty-art" aria-hidden="true"><svg viewBox="0 0 170 150"><rect x="8" y="22" width="132" height="118" rx="16" fill="#1f6fff" opacity=".12"/><rect x="8" y="22" width="132" height="30" rx="16" fill="#1f6fff"/><rect x="34" y="10" width="9" height="24" rx="4.5" fill="#0b1220"/><rect x="104" y="10" width="9" height="24" rx="4.5" fill="#0b1220"/>
+    <g fill="#1f6fff" opacity=".35"><rect x="24" y="64" width="22" height="16" rx="4"/><rect x="54" y="64" width="22" height="16" rx="4"/><rect x="84" y="64" width="22" height="16" rx="4"/><rect x="24" y="88" width="22" height="16" rx="4"/><rect x="54" y="88" width="22" height="16" rx="4"/><rect x="24" y="112" width="22" height="16" rx="4"/></g><rect x="84" y="88" width="22" height="16" rx="4" fill="#0b1220"/></svg>${PINI}</div>`;
+  const EX_PROMPTS_BY = {
+    yks: ['3 ayda AYT matematiği bitirmek istiyorum, günde 4 saatim var', 'Okuldan sonra 17:00–21:00 çalışabilirim, TYT’ye odaklanmak istiyorum', 'Haftada 2 TYT, 1 AYT denemesi ekle'],
+    lgs: ['Okuldan sonra 2 saat çalışabilirim, LGS matematiğe ağırlık ver', 'Fen ve inkılapta eksiklerim var', 'Haftada 2 LGS denemesi ekle'],
+    yds: ['YDS’de 70 almak istiyorum, günde 2 saatim var', 'Kelime ve okumaya ağırlık ver', 'Haftada 1 YDS denemesi ekle'],
+    ales: ['İşten sonra 19:00–21:00 çalışabilirim', 'Sayısalım zayıf, problemlere ağırlık ver', 'Haftada 1 ALES denemesi ekle'],
+    kpss: ['Genel kültürde tarih ve coğrafyaya ağırlık ver', 'Günde 4 saat çalışabilirim', 'Haftada 2 KPSS denemesi ekle'],
+  };
   function emptyHero() {
     return `<section class="empty-hero">${EMPTY_SVG}<div>
       <h2>Programın henüz boş</h2>
-      <p>Alanına göre hazır bir program seç, kitaplığındaki kitapları ve YouTube listelerini programa ekle ya da gün sayfasına kendi görevlerini yaz. STUDYHERE+ ile programını uzman danışman, derece öğrencisi ya da yapay zekâ senin için kurar.</p>
+      <p>${esc(examDef().name)} için hazır bir program seç, kitaplığındaki kitapları ve YouTube listelerini programa ekle ya da gün sayfasına kendi görevlerini yaz. StudyHere+ ile programını uzman danışman, derece öğrencisi ya da yapay zekâ senin için kurar.</p>
       <div class="acts"><a class="btn primary" href="#kaynaklar/hazir">${ICON.cal} Hazır programlar</a><a class="btn" href="#kaynaklar">${ICON.lib} Kitaplığım ve videolarım</a>
-        ${S.aiAllowed ? `<button class="btn" type="button" data-act="chat" data-prompt="Merhaba! Bana özel bir program hazırlar mısın?">${ICON.spark} Yapay zekâ ile kur</button>` : `<a class="btn" href="#plus">${ICON.crown} STUDYHERE+</a>`}</div>
-      ${S.aiAllowed ? `<div class="ex-prompts">${EX_PROMPTS.map(p => `<button type="button" data-act="chat" data-prompt="${esc(p)}">“${esc(p)}”</button>`).join('')}</div>` : ''}
+        ${S.aiAllowed ? `<button class="btn" type="button" data-act="chat" data-prompt="Merhaba! Bana özel bir program hazırlar mısın?">${ICON.spark} Pini ile kur</button>` : `<a class="btn" href="#plus">${ICON.crown} StudyHere+</a>`}</div>
+      ${S.aiAllowed ? `<div class="ex-prompts">${EX_PROMPTS_BY[examK()].map(p => `<button type="button" data-act="chat" data-prompt="${esc(p)}">“${esc(p)}”</button>`).join('')}</div>` : ''}
     </div></section>`;
   }
   function viewDay(dIn) {
@@ -406,8 +506,9 @@
     const hidden = Y.dayTasks({ date: d, blocks: day.blocks }, { ...st, hidden: {} }).filter(t => st.hidden[t.key]);
     const subj = bySubject([day]);
     const navBtn = (x, label, arrow) => x ? `<a class="icon-btn" href="#gun/${x.date}" aria-label="${label}">${arrow}</a>` : `<button class="icon-btn" type="button" disabled aria-label="${label} yok">${arrow}</button>`;
+    S.piniKey = d === S.today ? piniKeyFor(day) : null;
     let h = `
-      <section class="countdown"><div><h2>TYT’ye kalan süre</h2><p>“${esc(quoteFor(d))}”</p>${examLines()}</div>${cdBoxes()}</section>
+      ${countdownCard(d)}
       ${S.plan.empty ? emptyHero() : ''}
       <div class="day-head">
         <div><h1 class="wd">${Y.WD[dt.dow(d)]}</h1><div class="dt">${dt.fmtDate(d)}${d === S.today ? ' · bugün' : ''}</div></div>
@@ -432,7 +533,7 @@
       <div class="timeline">`;
     if (carried.length) h += row('Devreden', `<div class="block carry"><header><h3>Devreden görevler</h3><span class="est">${carried.length} görev</span><span class="topic">Önceki günlerden kalanlar bugüne eklendi. Bitiremezsen tekrar sonraki günlere geçer (soru açığı yalnızca bir kez devreder).</span></header><ul class="tasks">${carried.map(t => taskRow(t, d)).join('')}</ul></div>`);
     for (const b of day.blocks) h += blockHTML(b, day);
-    h += row('+', `<div class="block custom"><header><h3>Kendi görevlerim</h3><span class="topic">Ek test, okul ödevi, tekrar… Soru hedefi yazarsan günün toplamına eklenir. Tekrarlayan bir ders eklemek için STUDYHERE AI’ya yaz.</span></header>
+    h += row('+', `<div class="block custom"><header><h3>Kendi görevlerim</h3><span class="topic">Ek test, okul ödevi, tekrar… Soru hedefi yazarsan günün toplamına eklenir. Tekrarlayan bir ders eklemek için Pini’ye yaz.</span></header>
       ${custom.length ? `<ul class="tasks">${custom.map(t => taskRow(t, d)).join('')}</ul>` : ''}
       <form class="add-form" data-form="custom" data-date="${d}">
         <input class="inp" name="title" maxlength="140" placeholder="Görev (ör. Limit fasikülü 3. test)" aria-label="Görev adı" required>
@@ -615,7 +716,8 @@
       if (!best || s.solved > best.n) best = { d, n: s.solved };
       for (const t of Y.planTasks(day)) if (t.kind === 'deneme' && t.exam && !st.hidden[t.key]) { genelP++; if (Y.isComplete(t, st) || agg.has(t.key)) genelD++; }
       bars.push({ label: String(k), value: s.solved, target: s.target, title: dt.fmtShort(d), current: d === S.today });
-      const tagL = /TYT/.test(day.tag) ? 'TYT' : /AYT/.test(day.tag) ? 'AYT' : day.tag === 'Branş' ? 'BR' : day.tag === 'Son prova' ? 'SP' : '';
+      const tm = String(day.tag || '').match(/^(TYT|AYT|LGS|YDS|ALES|KPSS)/);
+      const tagL = tm ? tm[1] : day.tag === 'Branş' ? 'BR' : day.tag === 'Son prova' ? 'SP' : '';
       cells += `<button type="button" class="mcell p${day.phase} ${d === S.today ? 'today' : ''}" data-goday="${d}" aria-label="${dt.fmtDate(d)}, ${s.solved} soru, yüzde ${Math.round(s.pct * 100)}">
         <span class="n">${k}${tagL ? `<em>${tagL}</em>` : ''}</span>
         <span class="s">${s.solved ? s.solved + ' soru' : (d < S.today ? '0 soru' : (s.target ? s.target + ' hedef' : ''))}</span>
@@ -639,7 +741,7 @@
         <div class="tile c-bio"><small>En iyi gün</small><b>${best && best.n ? best.n : '—'}</b><span class="d muted">${best && best.n ? dt.fmtShort(best.d) : 'henüz yok'}</span></div>
       </div>
       <div class="card" style="margin-bottom:14px"><div class="mcal">${cells}</div>
-        <p class="muted" style="font-size:12.5px;margin:10px 0 0">Üst renk şeridi programın evresini gösterir. TYT / AYT: genel deneme, BR: branş denemesi günü, SP: son prova.</p></div>
+        <p class="muted" style="font-size:12.5px;margin:10px 0 0">Üst renk şeridi programın evresini gösterir. ${examK() === 'yks' ? 'TYT / AYT' : esc(examDef().name)}: genel deneme, BR: branş denemesi günü${examK() === 'yks' ? ', SP: son prova' : ''}.</p></div>
       <div class="grid2" style="margin-bottom:14px">
         <div class="card"><h3><span class="ico c-mat">${ICON.chart}</span>Günlük soru sayısı</h3>${CH.bars({ bars })}</div>
         <div class="card"><h3><span class="ico c-bio">${ICON.target}</span>Bu ay derslere göre</h3>${CH.donut({ segments: seg })}</div>
@@ -657,17 +759,31 @@
       groups: [['Edebiyat-Sosyal 1', ['edb', 'tar1', 'cog1'], 40, 'tyt'], ['Sosyal Bilimler 2', ['tar2', 'cog2', 'fel', 'din'], 40, 'sos']] },
     'Dil': { sections: [['ydt', 'Yabancı Dil (YDT)', 80]], groups: [['YDT', ['ydt'], 80, 'geo']] },
   };
+  // pen: kaç yanlış bir doğruyu götürür (0 = yanlış neti düşürmez)
   const EXAM = {
-    tyt: { title: 'TYT Denemeleri', total: 120,
+    tyt: { title: 'TYT Deneme Analizleri', total: 120, pen: 4, minutes: 165,
       sections: [['tr', 'Türkçe', 40], ['tar', 'Tarih', 5], ['cog', 'Coğrafya', 5], ['fel', 'Felsefe', 5], ['din', 'Din Kültürü', 5], ['mat', 'Matematik', 30], ['geo', 'Geometri', 10], ['fiz', 'Fizik', 7], ['kim', 'Kimya', 7], ['bio', 'Biyoloji', 6]],
       groups: [['Türkçe', ['tr'], 40, 'tyt'], ['Sosyal', ['tar', 'cog', 'fel', 'din'], 20, 'sos'], ['Temel Matematik', ['mat', 'geo'], 40, 'mat'], ['Fen', ['fiz', 'kim', 'bio'], 20, 'kim']] },
+    lgs: { title: 'LGS Deneme Analizleri', total: 90, pen: 3, minutes: 155,
+      sections: [['tr', 'Türkçe', 20], ['ink', 'T.C. İnkılap Tarihi', 10], ['din', 'Din Kültürü', 10], ['ing', 'İngilizce', 10], ['mat', 'Matematik', 20], ['fen', 'Fen Bilimleri', 20]],
+      groups: [['Türkçe', ['tr'], 20, 'tyt'], ['Matematik', ['mat'], 20, 'mat'], ['Fen Bilimleri', ['fen'], 20, 'kim'], ['İnkılap Tarihi', ['ink'], 10, 'sos'], ['Din Kültürü', ['din'], 10, 'sos'], ['İngilizce', ['ing'], 10, 'geo']] },
+    yds: { title: 'YDS Deneme Analizleri', total: 80, pen: 0, minutes: 180,
+      sections: [['kel', 'Kelime bilgisi', 6], ['gram', 'Dilbilgisi', 10], ['cloze', 'Cloze test', 10], ['cumle', 'Cümle tamamlama', 10], ['cev', 'Çeviri (İng ↔ Tr)', 6], ['oku', 'Okuma parçaları', 20], ['diy', 'Diyalog tamamlama', 5], ['yak', 'Anlamca en yakın cümle', 4], ['ptm', 'Paragraf tamamlama', 4], ['boz', 'Anlam bütünlüğünü bozan cümle', 5]],
+      groups: [['Kelime + Dilbilgisi', ['kel', 'gram'], 16, 'geo'], ['Cloze + Cümle tamamlama', ['cloze', 'cumle'], 20, 'mat'], ['Çeviri', ['cev'], 6, 'tyt'], ['Okuma ve paragraf', ['oku', 'diy', 'yak', 'ptm', 'boz'], 38, 'kim']] },
+    ales: { title: 'ALES Deneme Analizleri', total: 100, pen: 4, minutes: 150,
+      sections: [['say', 'Sayısal', 50], ['soz', 'Sözel', 50]], groups: [['Sayısal', ['say'], 50, 'mat'], ['Sözel', ['soz'], 50, 'tyt']] },
+    kpss: { title: 'KPSS GY-GK Deneme Analizleri', total: 120, pen: 4, minutes: 130,
+      sections: [['tr', 'Türkçe', 30], ['mat', 'Matematik', 30], ['tar', 'Tarih', 27], ['cog', 'Coğrafya', 18], ['vat', 'Vatandaşlık', 9], ['gun', 'Güncel bilgiler', 6]],
+      groups: [['Türkçe', ['tr'], 30, 'tyt'], ['Matematik', ['mat'], 30, 'mat'], ['Tarih', ['tar'], 27, 'sos'], ['Coğrafya', ['cog'], 18, 'geo'], ['Vatandaşlık + Güncel', ['vat', 'gun'], 15, 'rut']] },
   };
-  const examCfg = type => type === 'tyt' ? EXAM.tyt : Object.assign({ title: `AYT Denemeleri · ${S.profile.field || 'Sayısal'}`, total: 80 }, AYT_BY_FIELD[S.profile.field] || AYT_BY_FIELD['Sayısal']);
+  const EXAM_TYPES = ['tyt', 'ayt', 'lgs', 'yds', 'ales', 'kpss'];
+  const examCfg = type => type === 'ayt' ? Object.assign({ title: `AYT Deneme Analizleri · ${S.profile.field || 'Sayısal'}`, total: 80, pen: 4, minutes: 180 }, AYT_BY_FIELD[S.profile.field] || AYT_BY_FIELD['Sayısal']) : EXAM[type] || EXAM.tyt;
+  const penText = pen => pen ? `netler doğru − yanlış/${pen} ile hesaplanır` : 'yanlışlar neti düşürmez; net = doğru sayısı';
   const ERR = [['bilgi', 'Bilgi eksikliği'], ['islem', 'İşlem hatası'], ['dikkat', 'Dikkat / okuma'], ['sure', 'Süre yetmedi']];
-  const netOf = (rec, keys) => keys.reduce((a, k) => { const v = (rec.s || {})[k] || [0, 0]; return a + (Number(v[0]) || 0) - (Number(v[1]) || 0) / 4; }, 0);
-  const totalNet = (type, rec) => netOf(rec, examCfg(type).sections.map(s => s[0]));
+  const netOf = (rec, keys, pen) => { pen = pen == null ? 4 : pen; return keys.reduce((a, k) => { const v = (rec.s || {})[k] || [0, 0]; return a + (Number(v[0]) || 0) - (pen ? (Number(v[1]) || 0) / pen : 0); }, 0); };
+  const totalNet = (type, rec) => { const c = examCfg(type); return netOf(rec, c.sections.map(s => s[0]), c.pen); };
   const isSay = () => (S.profile.field || 'Sayısal') === 'Sayısal';
-  function targetFor(type) { const t = S.profile.targetNets; if (type === 'tyt') return Number(t.tyt) || 0; return isSay() ? (Number(t.amat) || 0) + (Number(t.fiz) || 0) + (Number(t.kim) || 0) + (Number(t.bio) || 0) : Number(t.ayt) || 0; }
+  function targetFor(type) { const t = S.profile.targetNets; if (type === 'tyt') return Number(t.tyt) || 0; if (type !== 'ayt') return Number(t[type]) || 0; return isSay() ? (Number(t.amat) || 0) + (Number(t.fiz) || 0) + (Number(t.kim) || 0) + (Number(t.bio) || 0) : Number(t.ayt) || 0; }
   function viewExams(type, newDate, editId) {
     const cfg = examCfg(type);
     const recs = (S.exams[type] || []).slice().sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
@@ -678,7 +794,7 @@
     const delta = last != null && prev != null ? last - prev : null;
     const pts = recs.map((r, i) => ({ label: dt.fmtShort(r.date), value: nets[i], title: `${dt.fmtShort(r.date)} ${r.name || ''}` }));
     const minis = cfg.groups.map(([name, keys, q, cls, tkey]) => {
-      const vals = recs.map(r => netOf(r, keys));
+      const vals = recs.map(r => netOf(r, keys, cfg.pen));
       const lv = vals[vals.length - 1], pv = vals[vals.length - 2];
       const d = lv != null && pv != null ? lv - pv : null;
       const tgt = tkey && type === 'ayt' && isSay() ? Number(S.profile.targetNets[tkey]) || null : null;
@@ -688,9 +804,9 @@
     const lastN = recs.slice(-5);
     const errSum = Object.fromEntries(ERR.map(([k]) => [k, lastN.reduce((a, r) => a + (Number((r.err || {})[k]) || 0), 0)]));
     const errMax = Math.max(1, ...Object.values(errSum));
-    const groupRatios = cfg.groups.map(([name, keys, q]) => ({ name, r: recs.length ? avg(recs.slice(-3).map(r => netOf(r, keys))) / q : 0 })).sort((a, b) => a.r - b.r);
+    const groupRatios = cfg.groups.map(([name, keys, q]) => ({ name, r: recs.length ? avg(recs.slice(-3).map(r => netOf(r, keys, cfg.pen))) / q : 0 })).sort((a, b) => a.r - b.r);
     const editing = editId ? recs.find(r => String(r.id) === String(editId)) : null;
-    const f = editing || { date: newDate || clampDay(S.today), name: '', minutes: type === 'tyt' ? 165 : 180, s: {}, err: {}, notes: '' };
+    const f = editing || { date: newDate || clampDay(S.today), name: '', minutes: cfg.minutes, s: {}, err: {}, notes: '' };
     const formRows = cfg.sections.map(([k, n, q]) => {
       const v = (f.s || {})[k] || ['', ''];
       return `<div class="sec-row"><span>${n}</span><input type="number" min="0" max="${q}" name="d_${k}" value="${esc(v[0])}" aria-label="${n} doğru" data-exam-in><input type="number" min="0" max="${q}" name="y_${k}" value="${esc(v[1])}" aria-label="${n} yanlış" data-exam-in><span class="net" data-net="${k}">0</span><span class="q">${q} soru</span></div>`;
@@ -698,12 +814,12 @@
     const table = recs.slice().reverse().map((r, idx) => {
       const i = recs.length - 1 - idx;
       const d = i > 0 ? nets[i] - nets[i - 1] : null;
-      return `<tr><td>${dt.fmtShort(r.date)}</td><td>${esc(r.name || '—')}</td>${cfg.groups.map(([, keys]) => `<td>${r2(netOf(r, keys))}</td>`).join('')}<td class="tot">${r2(nets[i])}</td><td class="${d == null ? 'flat' : d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}">${d == null ? '—' : sign(d)}</td>
+      return `<tr><td>${dt.fmtShort(r.date)}</td><td>${esc(r.name || '—')}</td>${cfg.groups.map(([, keys]) => `<td>${r2(netOf(r, keys, cfg.pen))}</td>`).join('')}<td class="tot">${r2(nets[i])}</td><td class="${d == null ? 'flat' : d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}">${d == null ? '—' : sign(d)}</td>
         <td><a class="btn sm" href="#${type}/duzenle/${esc(r.id)}">Düzenle</a> <button class="btn sm danger" type="button" data-exam-del="${esc(r.id)}" data-type="${type}">Sil</button></td></tr>`;
     }).join('');
     return `
-      <div class="page-head"><div><h1 class="page-title">${cfg.title}</h1><div class="sub">${recs.length} deneme · netler doğru − yanlış/4 ile hesaplanır${type === 'ayt' ? ' · alanını Profilim’den değiştirebilirsin' : ''}</div></div>
-        <div class="day-nav"><a class="btn ${type === 'tyt' ? 'primary' : ''}" href="#tyt">TYT</a><a class="btn ${type === 'ayt' ? 'primary' : ''}" href="#ayt">AYT</a></div></div>
+      <div class="page-head"><div><h1 class="page-title">${cfg.title}</h1><div class="sub">${recs.length} deneme · ${penText(cfg.pen)}${type === 'ayt' ? ' · alanını Profilim’den değiştirebilirsin' : ''}</div></div>
+        ${examK() === 'yks' ? `<div class="day-nav"><a class="btn ${type === 'tyt' ? 'primary' : ''}" href="#tyt">TYT</a><a class="btn ${type === 'ayt' ? 'primary' : ''}" href="#ayt">AYT</a></div>` : ''}</div>
       <div class="tiles">
         <div class="tile c-mat"><small>Son deneme</small><b>${last != null ? r2(last) : '—'}</b><span class="d ${delta == null ? 'flat' : delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}">${delta == null ? (nets.length ? 'ilk denemen' : 'ilk denemeni gir') : (delta > 0 ? '▲ ' : delta < 0 ? '▼ ' : '') + sign(delta) + ' net'}</span></div>
         <div class="tile c-geo"><small>Son 3 ortalama</small><b>${nets.length ? r2(avg(nets.slice(-3))) : '—'}</b><span class="d muted">genel ort. ${nets.length ? r2(avg(nets)) : '—'}</span></div>
@@ -727,7 +843,7 @@
         <form data-form="exam" data-type="${type}" data-id="${editing ? esc(editing.id) : ''}">
           <div class="form-grid" style="margin-bottom:10px">
             <div class="field"><label for="ex-date">Tarih</label><input id="ex-date" type="date" name="date" value="${esc(f.date)}" required></div>
-            <div class="field"><label for="ex-name">Yayın / deneme adı</label><input id="ex-name" name="name" maxlength="80" value="${esc(f.name)}" placeholder="ör. 3D TYT-5"></div>
+            <div class="field"><label for="ex-name">Yayın / deneme adı</label><input id="ex-name" name="name" maxlength="80" value="${esc(f.name)}" placeholder="ör. ${type === 'tyt' ? '3D TYT-5' : type === 'ayt' ? '345 AYT-2' : esc(cfg.title.split(' ')[0]) + ' Deneme-3'}"></div>
             <div class="field"><label for="ex-min">Süre (dk)</label><input id="ex-min" type="number" name="minutes" min="1" max="300" value="${esc(f.minutes)}"></div>
           </div>
           <div class="sec-row head"><span>Bölüm</span><span style="text-align:right">Doğru</span><span style="text-align:right">Yanlış</span><span style="text-align:right">Net</span><span class="q">Soru</span></div>
@@ -746,7 +862,7 @@
     let tot = 0;
     for (const [k] of cfg.sections) {
       const d = Number(form.elements['d_' + k].value) || 0, y = Number(form.elements['y_' + k].value) || 0;
-      const n = d - y / 4; tot += n;
+      const n = d - (cfg.pen ? y / cfg.pen : 0); tot += n;
       const el = form.querySelector(`[data-net="${k}"]`); if (el) el.textContent = r2(n);
     }
     const t = form.querySelector('[data-net="total"]'); if (t) t.textContent = r2(tot);
@@ -772,33 +888,35 @@
     let carriedOpen = 0;
     for (const arr of Object.values(st.extra)) for (const t of arr) if (t.parent && !Y.isComplete(t, st) && !st.carried[t.key] && (t.kind === 'video' || t.kind === 'book' || t.kind === 'task')) carriedOpen++;
     const ex = type => { const recs = (S.exams[type] || []).slice().sort((a, b) => a.date.localeCompare(b.date)); const nets = recs.map(r => totalNet(type, r)); return { n: nets.length, last: nets[nets.length - 1], avg3: nets.length ? nets.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, nets.length) : null, recs }; };
-    const tyt = ex('tyt'), ayt = ex('ayt');
+    const K = examK(), E = examDef(), yks = K === 'yks';
+    const tyt = ex('tyt'), ayt = ex('ayt'), own = yks ? null : ex(E.types[0]);
     const tips = [];
-    if (S.plan.empty) tips.push('Programın boş. Sağ alttaki STUDYHERE AI’ya hedefini yaz; sana özel programı kursun.');
-    if (!tyt.n && !ayt.n) tips.push('Henüz deneme girmedin. İlk denemenden sonra zayıf bölümlerin otomatik çıkacak.');
-    if (tyt.n) { const t = targetFor('tyt'); tips.push(tyt.avg3 >= t ? `TYT son 3 ortalaman (${r2(tyt.avg3)}) hedefinin üstünde. Hedefini yükseltmeyi düşün.` : `TYT son 3 ortalaman ${r2(tyt.avg3)}, hedefin ${t}. Aradaki ${r2(t - tyt.avg3)} netin en ucuz kaynağı genelde paragraf ve problemdir.`); }
-    if (ayt.n && isSay()) {
+    if (S.plan.empty) tips.push(`Programın boş. Kaynaklarım > Hazır programlar’dan ${E.name} programını seç ya da sağ alttaki Pini’ye hedefini yaz.`);
+    if (yks ? !tyt.n && !ayt.n : !own.n) tips.push('Henüz deneme girmedin. İlk denemenden sonra zayıf bölümlerin otomatik çıkacak.');
+    if (own && own.n) { const t = targetFor(E.types[0]); tips.push(own.avg3 >= t ? `${E.name} son 3 ortalaman (${r2(own.avg3)}) hedefinin üstünde. Hedefini yükseltmeyi düşün.` : `${E.name} son 3 ortalaman ${r2(own.avg3)}, hedefin ${t}. En zayıf bölümün Deneme analizleri sayfasında; programda ona daha çok yer aç.`); }
+    if (yks && tyt.n) { const t = targetFor('tyt'); tips.push(tyt.avg3 >= t ? `TYT son 3 ortalaman (${r2(tyt.avg3)}) hedefinin üstünde. Hedefini yükseltmeyi düşün.` : `TYT son 3 ortalaman ${r2(tyt.avg3)}, hedefin ${t}. Aradaki ${r2(t - tyt.avg3)} netin en ucuz kaynağı genelde paragraf ve problemdir.`); }
+    if (yks && ayt.n && isSay()) {
       const am = ayt.recs.slice(-3).map(r => netOf(r, ['mat', 'geo'])); const amAvg = am.reduce((a, b) => a + b, 0) / am.length; const tg = Number(S.profile.targetNets.amat) || 0;
       tips.push(amAvg >= tg ? `AYT Matematik ortalaman (${r2(amAvg)}) hedefte. Sıralamayı en çok matematik taşır; bu tempoyu koru.` : `AYT Matematik ortalaman ${r2(amAvg)}, hedefin ${tg}. En düşük konularını “Zayıf konularım” listesine ekle.`);
       const fen = ['fiz', 'kim', 'bio'].map(k => ({ k, v: ayt.recs.slice(-3).reduce((a, r) => a + netOf(r, [k]), 0) / Math.min(3, ayt.n), t: Number(S.profile.targetNets[k]) || 0 })).sort((a, b) => (a.v - a.t) - (b.v - b.t));
       if (fen[0].v < fen[0].t) tips.push(`Fen’de hedefe en uzak ders ${SUBJ_LABEL[fen[0].k]} (${r2(fen[0].v)} / ${fen[0].t}).`);
     }
-    if (target7 && last7 < target7 * 0.7) tips.push(`Son 7 günde ${last7} soru çözdün, hedef ${target7}. Hedefin %70’inin altındasın; yükün fazlaysa STUDYHERE AI’dan programı hafifletmesini iste.`);
+    if (target7 && last7 < target7 * 0.7) tips.push(`Son 7 günde ${last7} soru çözdün, hedef ${target7}. Hedefin %70’inin altındasın; yükün fazlaysa Pini’den programı hafifletmesini iste.`);
     if (carriedOpen > 8) tips.push(`Devreden ${carriedOpen} görev var. Pazar günlerinin devreden kapasitesi daha yüksek; o günleri telafi için kullan.`);
     if (streak >= 3) tips.push(`${streak} gündür aralıksız çalışıyorsun. Zinciri kırma.`);
-    return { totalSolved, last7, target7, best, streak, tTotal, tDone, avg: past.length ? Math.round(totalSolved / past.length) : 0, tyt, ayt, tips };
+    return { totalSolved, last7, target7, best, streak, tTotal, tDone, avg: past.length ? Math.round(totalSolved / past.length) : 0, tyt, ayt, own, tips };
   }
   function programCard() {
     const p = S.program;
     const tracks = p.tracks.map(t => `<li><span></span><span class="t"><b>${esc(t.title)}</b><span class="sub">${t.weekdays.map(d => Y.WD3[d]).join(', ')} · ${esc(t.time)} · ${t.minutes} dk${t.questions ? ' · ' + t.questions + ' soru' : ''}${t.teacher ? ' · ' + esc(t.teacher) : ''} · ${dt.fmtShort(t.from)} – ${dt.fmtShort(t.to)}${t.topics.length ? ' · ' + t.topics.length + ' konu' : ''}</span></span><span class="r"><button class="x" type="button" data-track-del="${esc(t.id)}" aria-label="${esc(t.title)} dersini sil">×</button></span></li>`).join('');
     const exams = p.exams.map(x => `<li><span></span><span class="t"><b>${esc(x.title)}</b><span class="sub">Her ${Y.WD[x.weekday]} ${esc(x.time)} · ${dt.fmtShort(x.from)} – ${dt.fmtShort(x.to)}</span></span><span class="r"><button class="x" type="button" data-exam-rule-del="${esc(x.id)}" aria-label="Denemeyi sil">×</button></span></li>`).join('');
     return `<div class="card c-den"><h2><span class="ico">${ICON.cal}</span>Programım${p.name ? ': ' + esc(p.name) : ''}</h2>
-      <p class="hint">Dersleri hazır programlardan, kitaplığından, videolarından ya da STUDYHERE AI ile eklersin; buradan silebilirsin.</p>
+      <p class="hint">Dersleri hazır programlardan, kitaplığından, videolarından ya da Pini ile eklersin; buradan silebilirsin.</p>
       ${tracks || exams ? `<ul class="tasks" style="padding:0">${tracks}${exams}</ul>` : '<p class="empty">Henüz yapay zekâ ile eklenmiş ders yok.</p>'}
       <div class="form-actions">
         <a class="btn primary" href="#kaynaklar/hazir">${ICON.cal} Hazır programlar</a>
-        ${S.aiAllowed && !S.remote ? `<button class="btn" type="button" data-act="chat" data-prompt="Programımı gözden geçirip iyileştirir misin?">${ICON.spark} STUDYHERE AI ile düzenle</button>` : ''}
-        <button class="btn" type="button" data-act="${p.template.enabled ? 'template-off' : 'template-on'}">${p.template.enabled ? 'Hazır sayısal programı kapat' : 'Hazır sayısal programı aç'}</button>
+        ${S.aiAllowed && !S.remote ? `<button class="btn" type="button" data-act="chat" data-prompt="Programımı gözden geçirip iyileştirir misin?">${ICON.spark} Pini ile düzenle</button>` : ''}
+        ${examK() === 'yks' ? `<button class="btn" type="button" data-act="${p.template.enabled ? 'template-off' : 'template-on'}">${p.template.enabled ? 'Hazır sayısal programı kapat' : 'Hazır sayısal programı aç'}</button>` : ''}
         ${tracks || exams ? '<button class="btn danger" type="button" data-act="program-clear">Dersleri ve denemeleri sil</button>' : ''}
       </div></div>`;
   }
@@ -807,12 +925,17 @@
     const allTopics = [...new Set(Object.values(Y.TOPICS).flat().map(t => t.name))];
     const s = S.settings;
     const opt = (list, v) => list.map(x => `<option value="${esc(x)}" ${v === x ? 'selected' : ''}>${esc(x)}</option>`).join('');
-    const chips = [p.school, p.grade, p.field, p.city].filter(Boolean);
+    const K = examK(), E = examDef(), yks = K === 'yks';
+    const chips = [E.name, p.school, p.grade, yks ? p.field : '', p.city].filter(Boolean);
+    const TG = { yks: ['Hedef üniversite', 'ör. Ege Üniversitesi', 1, 0], lgs: ['Hedef lise', 'ör. İzmir Fen Lisesi', 0, 500], yds: ['Hedef (kurum / program)', 'ör. Yüksek lisans başvurusu', 0, 100], ales: ['Hedef üniversite / program', 'ör. Ege Üniversitesi yüksek lisans', 1, 100], kpss: ['Hedef kurum / kadro', 'ör. Öğretmenlik, memurluk', 0, 100] }[K];
+    const grades = GRADES_BY[K].concat(p.grade && !GRADES_BY[K].includes(p.grade) ? [p.grade] : []);
+    const goal = yks ? (p.university || p.department ? esc([p.university, p.department].filter(Boolean).join(' · ')) + ' · ' : '') + 'hedef sıralama: ' + Number(p.targetRank || 0).toLocaleString('tr-TR')
+      : [p.university ? esc(p.university) : '', p.targetScore ? 'hedef puan: ' + esc(p.targetScore) : ''].filter(Boolean).join(' · ') || esc(E.full);
     return `
       <div class="hero">${avatarHTML('lg')}<div><h1>${esc(u.firstName)} ${esc(u.lastName)}</h1>
-          <p>${p.university || p.department ? esc([p.university, p.department].filter(Boolean).join(' · ')) + ' · ' : ''}hedef sıralama: ${Number(p.targetRank || 0).toLocaleString('tr-TR')}</p>
+          <p>${goal}</p>
           ${chips.length ? `<div class="tags" style="margin:10px 0 0">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}</div>
-        <div class="big"><span data-cd="d">–</span><small>gün kaldı</small><small class="ex">TYT · ${fmtLong(S.plan.exam)}</small><small class="ex">AYT · ${fmtLong(S.plan.ayt)}</small></div></div>
+        <div class="big"><span data-cd="d" data-anim>–</span><small>gün kaldı</small>${yks ? `<small class="ex">TYT · ${fmtLong(S.plan.exam)}</small><small class="ex">AYT · ${fmtLong(S.plan.ayt)}</small>` : `<small class="ex">${esc((Y.sessionOf(K, S.plan.exam) || { label: E.name }).label)} · ${fmtLong(S.plan.exam)}</small>`}</div></div>
       <div class="grid2" style="margin-bottom:14px">
         <div class="card c-mat"><h2><span class="ico">${ICON.user}</span>Kişisel bilgiler</h2>
           <div class="photo-row">${avatarHTML('lg')}<div class="stack" style="gap:6px">
@@ -829,15 +952,17 @@
               <div class="field"><label>E-posta</label><input value="${esc(u.email)}" disabled><span class="muted" style="font-size:12px">✓ doğrulandı</span></div>
             </div>
             <div class="form-grid">
-              <div class="field"><label for="pf-sc">Okul</label><input id="pf-sc" name="school" value="${esc(p.school)}" maxlength="100" placeholder="ör. Bornova Anadolu Lisesi"></div>
-              <div class="field"><label for="pf-gr">Sınıf</label><select id="pf-gr" name="grade"><option value="">Seç</option>${opt(GRADES, p.grade)}</select></div>
-              <div class="field"><label for="pf-fd">Alan</label><select id="pf-fd" name="field">${opt(FIELDS, p.field)}</select></div>
+              <div class="field"><label for="pf-ex">Hazırlandığım sınav</label><select id="pf-ex" name="exam">${Object.entries(Y.EXAMS).map(([k, x]) => `<option value="${k}" ${k === K ? 'selected' : ''}>${esc(x.name)} · ${esc(x.full)}</option>`).join('')}</select></div>
+              <div class="field"><label for="pf-sc">${K === 'yks' || K === 'lgs' ? 'Okul' : 'Okul / üniversite'}</label><input id="pf-sc" name="school" value="${esc(p.school)}" maxlength="100" placeholder="${K === 'lgs' ? 'ör. Atatürk Ortaokulu' : K === 'yks' ? 'ör. Bornova Anadolu Lisesi' : 'ör. Ege Üniversitesi'}"></div>
+              <div class="field"><label for="pf-gr">${K === 'yks' || K === 'lgs' ? 'Sınıf' : 'Durum'}</label><select id="pf-gr" name="grade"><option value="">Seç</option>${opt(grades, p.grade)}</select></div>
+              ${yks ? `<div class="field"><label for="pf-fd">Alan</label><select id="pf-fd" name="field">${opt(FIELDS, p.field)}</select></div>` : `<input type="hidden" name="field" value="${esc(p.field)}">`}
               <div class="field"><label for="pf-ct">Şehir</label><input id="pf-ct" name="city" value="${esc(p.city)}" maxlength="50"></div>
             </div>
             <div class="form-grid">
-              <div class="field"><label for="pf-uni">Hedef üniversite</label><input id="pf-uni" name="university" value="${esc(p.university)}" maxlength="100" placeholder="ör. Ege Üniversitesi"></div>
-              <div class="field"><label for="pf-dep">Hedef bölüm</label><input id="pf-dep" name="department" value="${esc(p.department)}" maxlength="100" placeholder="ör. Bilgisayar Mühendisliği"></div>
-              <div class="field"><label for="pf-rank">Hedef sıralama</label><input id="pf-rank" type="number" name="targetRank" min="1" max="3000000" value="${esc(p.targetRank)}"></div>
+              <div class="field"><label for="pf-uni">${TG[0]}</label><input id="pf-uni" name="university" value="${esc(p.university)}" maxlength="100" placeholder="${TG[1]}"></div>
+              ${TG[2] ? `<div class="field"><label for="pf-dep">Hedef bölüm</label><input id="pf-dep" name="department" value="${esc(p.department)}" maxlength="100" placeholder="ör. Bilgisayar Mühendisliği"></div>` : `<input type="hidden" name="department" value="${esc(p.department)}">`}
+              ${yks ? `<div class="field"><label for="pf-rank">Hedef sıralama</label><input id="pf-rank" type="number" name="targetRank" min="1" max="3000000" value="${esc(p.targetRank)}"></div>`
+                : `<input type="hidden" name="targetRank" value="${esc(p.targetRank)}"><div class="field"><label for="pf-ts">Hedef ${esc(E.name)} puanı</label><input id="pf-ts" type="number" name="targetScore" min="0" max="${TG[3]}" step="0.01" value="${esc(p.targetScore)}" placeholder="0–${TG[3]}"></div>`}
             </div>
             <div class="form-grid">
               <div class="field"><label for="pf-hr">Günde kaç saat çalışabilirim</label><input id="pf-hr" type="number" step="0.5" min="0" max="16" name="dailyHours" value="${esc(p.dailyHours)}"></div>
@@ -849,15 +974,15 @@
               <div class="field"><label for="pf-ft">Sevdiğim hocalar</label><input id="pf-ft" name="favTeachers" list="teacherList" value="${esc(p.favTeachers)}" maxlength="200" placeholder="ör. Eyüp Boncuk, Özcan Aykın"></div>
             </div>
             <datalist id="teacherList">${CAT.TEACHERS.map(t => `<option value="${esc(t.name)}">`).join('')}</datalist>
-            <div class="field"><label for="pf-why">Kendimi anlatayım: bu hedef benim için neden önemli?</label><textarea id="pf-why" name="why" maxlength="2000" placeholder="Zor günlerde bunu okuyacaksın; STUDYHERE AI de programını buna göre kurar.">${esc(p.why)}</textarea></div>
+            <div class="field"><label for="pf-why">Kendimi anlatayım: bu hedef benim için neden önemli?</label><textarea id="pf-why" name="why" maxlength="2000" placeholder="Zor günlerde bunu okuyacaksın; Pini de programını buna göre kurar.">${esc(p.why)}</textarea></div>
             <div class="form-actions"><button class="btn primary" type="submit">Kaydet</button><span class="msg" data-msg hidden></span></div>
           </form></div>
         <div class="stack">
           ${programCard()}
-          <div class="card c-kim"><h2><span class="ico">${ICON.target}</span>Hedef netler</h2><p class="hint">Grafiklerdeki hedef çizgileri bunlardan çizilir. 100 bin sayısal için başlangıç önerisi; ÖSYM puan-sıralama tablolarına göre güncelle. Matematik neti sıralamayı en çok etkiler.</p>
+          <div class="card c-kim"><h2><span class="ico">${ICON.target}</span>Hedef netler</h2><p class="hint">${yks ? 'Grafiklerdeki hedef çizgileri bunlardan çizilir. 100 bin sayısal için başlangıç önerisi; ÖSYM puan-sıralama tablolarına göre güncelle. Matematik neti sıralamayı en çok etkiler.' : 'Deneme analizlerindeki hedef çizgisi bundan çizilir. Hedef puanına göre gerçekçi bir net yaz, denemeler ilerledikçe güncelle.'}</p>
             <form data-form="targets"><div class="form-grid">
-              ${(isSay() ? [['tyt', 'TYT toplam', 120], ['amat', 'AYT Matematik', 40], ['fiz', 'AYT Fizik', 14], ['kim', 'AYT Kimya', 13], ['bio', 'AYT Biyoloji', 13]] : [['tyt', 'TYT toplam', 120], ['ayt', 'AYT toplam', 80]]).map(([k, n, q]) => `<div class="field"><label for="tg-${k}">${n} (/${q})</label><input id="tg-${k}" type="number" step="0.25" min="0" max="${q}" name="${k}" value="${esc(p.targetNets[k])}"></div>`).join('')}
-            </div><div class="form-actions"><button class="btn primary" type="submit">Hedefleri kaydet</button><span class="muted">AYT toplam: <b>${targetFor('ayt')}</b></span></div></form></div>
+              ${(!yks ? [[E.types[0], E.name + ' toplam net', examCfg(E.types[0]).total]] : isSay() ? [['tyt', 'TYT toplam', 120], ['amat', 'AYT Matematik', 40], ['fiz', 'AYT Fizik', 14], ['kim', 'AYT Kimya', 13], ['bio', 'AYT Biyoloji', 13]] : [['tyt', 'TYT toplam', 120], ['ayt', 'AYT toplam', 80]]).map(([k, n, q]) => `<div class="field"><label for="tg-${k}">${n} (/${q})</label><input id="tg-${k}" type="number" step="0.25" min="0" max="${q}" name="${k}" value="${esc(p.targetNets[k])}"></div>`).join('')}
+            </div><div class="form-actions"><button class="btn primary" type="submit">Hedefleri kaydet</button>${yks ? `<span class="muted">AYT toplam: <b>${targetFor('ayt')}</b></span>` : ''}</div></form></div>
           <div class="card c-geo"><h2><span class="ico">${ICON.chart}</span>Kişisel analiz</h2>
             <div class="kv">
               <div><small>Toplam soru</small><b>${a.totalSolved.toLocaleString('tr-TR')}</b></div>
@@ -866,22 +991,22 @@
               <div><small>Seri</small><b>${a.streak} gün</b></div>
               <div><small>Konu ilerlemesi</small><b>${a.tTotal ? '%' + Math.round(a.tDone / a.tTotal * 100) : '—'}</b></div>
               <div><small>En iyi gün</small><b>${a.best && a.best.s.solved ? a.best.s.solved : '—'}</b></div>
-              <div><small>TYT son / ort.</small><b>${a.tyt.n ? r2(a.tyt.last) + ' / ' + r2(a.tyt.avg3) : '—'}</b></div>
-              <div><small>AYT son / ort.</small><b>${a.ayt.n ? r2(a.ayt.last) + ' / ' + r2(a.ayt.avg3) : '—'}</b></div>
+              ${yks ? `<div><small>TYT son / ort.</small><b>${a.tyt.n ? r2(a.tyt.last) + ' / ' + r2(a.tyt.avg3) : '—'}</b></div>
+              <div><small>AYT son / ort.</small><b>${a.ayt.n ? r2(a.ayt.last) + ' / ' + r2(a.ayt.avg3) : '—'}</b></div>` : `<div><small>${esc(E.name)} son / ort.</small><b>${a.own.n ? r2(a.own.last) + ' / ' + r2(a.own.avg3) : '—'}</b></div>`}
             </div>
             <ul class="analysis">${a.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
         </div>
       </div>
       <div class="grid3" style="margin-bottom:14px">
-        <div class="card c-bio"><h2><span class="ico">${ICON.target}</span>Zayıf konularım</h2><p class="hint">STUDYHERE AI program kurarken bunlara ağırlık verir; hazır programda deneme kampına eklenir.</p>
+        <div class="card c-bio"><h2><span class="ico">${ICON.target}</span>Zayıf konularım</h2><p class="hint">Pini program kurarken bunlara ağırlık verir; hazır programda deneme kampına eklenir.</p>
           <div class="tags">${(p.weakTopics || []).map((t, i) => `<span>${esc(t)}<button class="x" type="button" data-weak-del="${i}" aria-label="${esc(t)} sil">×</button></span>`).join('') || '<span class="muted" style="border:0;background:none;padding:0">Henüz konu yok.</span>'}</div>
           <form data-form="weak" class="inline-add"><input class="inp" name="topic" list="topicList" maxlength="80" placeholder="ör. Türev 3: ekstremum" aria-label="Zayıf konu" required><button class="btn primary" type="submit">Ekle</button></form>
           <datalist id="topicList">${allTopics.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
         <div class="card c-kim"><h2><span class="ico">${ICON.spark}</span>Güçlü yönlerim</h2><p class="hint">Kendine hatırlat: nerede iyisin?</p>
           <div class="field"><textarea data-pf="strengths" maxlength="2000" placeholder="ör. Problemlerde hızlıyım, biyolojide kavramları iyi biliyorum." aria-label="Güçlü yönlerim">${esc(p.strengths)}</textarea></div></div>
         <div class="card c-den"><h2><span class="ico">${ICON.heart}</span>Günün sözü</h2>
-          <blockquote class="q-big">“${esc(quoteFor(S.today))}”</blockquote>
-          <p class="hint" style="margin:8px 0 0">Sözleri STUDYHERE seçer; her gün yenisi gelir. Odak sayfasında da dönüşümlü görünür.</p></div>
+          <blockquote class="q-big">${quoteHTML(quoteFor(S.today))}</blockquote>
+          <p class="hint" style="margin:8px 0 0">Sözleri StudyHere seçer; her gün yenisi gelir. Odak sayfasında da dönüşümlü görünür.</p></div>
       </div>
       ${profileCards.map(fn => { try { return fn(); } catch (e) { return ''; } }).join('')}
       <div class="grid2" style="margin-bottom:14px">
@@ -891,7 +1016,9 @@
         <div class="stack">
           <div class="card c-den" id="ayarlar"><h2><span class="ico">${ICON.gear}</span>Program ayarları</h2><p class="hint">${S.program.template.enabled ? 'Hazır program açık: tarihleri değiştirirsen videolar yeni aralığa yeniden dağıtılır; işaretlediğin videolar korunur.' : 'Sınav tarihi geri sayımı ve programın bitişini belirler.'}</p>
             <form data-form="settings"><div class="form-grid">
-              <div class="field"><label for="st-exam">TYT sınav günü</label><input id="st-exam" type="date" name="examDate" value="${esc(s.examDate)}" required><span class="muted" style="font-size:12px">AYT: ${fmtLong(S.plan.ayt)} (TYT’den bir gün sonra)</span></div>
+              <div class="field"><label for="st-exam">${yks ? 'TYT sınav günü' : esc(E.name) + ' sınav günü'}</label><input id="st-exam" type="date" name="examDate" value="${esc(s.examDate)}" required>
+                ${yks ? `<span class="muted" style="font-size:12px">AYT: ${fmtLong(S.plan.ayt)} (TYT’den bir gün sonra)</span>` : ''}
+                <div class="chips" style="margin-top:4px">${E.sessions.map(x => `<button type="button" class="chip${x.date === s.examDate ? ' on' : ''}" data-act="exam-date" data-date="${x.date}">${esc(x.label)} · ${dt.fmtShort(x.date)} ${x.date.slice(0, 4)}</button>`).join('')}</div></div>
               <div class="field"><label for="st-speed">Video hızı</label><select id="st-speed" name="speed">${[1, 1.25, 1.5, 1.75, 2].map(v => `<option value="${v}" ${Number(s.speed) === v ? 'selected' : ''}>${v}x</option>`).join('')}</select></div>
               ${S.program.template.enabled ? `
               <div class="field"><label for="st-start">Hazır program başlangıcı</label><input id="st-start" type="date" name="startDate" value="${esc(s.startDate)}" required></div>
@@ -899,7 +1026,7 @@
               <div class="field"><label for="st-pek">Pekiştirme bitişi</label><input id="st-pek" type="date" name="pekEnd" value="${esc(s.pekEnd)}" required></div>
               <div class="field"><label for="st-int">Soru yoğunluğu</label><select id="st-int" name="intensity">${[['derece', 'Derece (tam hedef)'], ['yogun', 'Yoğun (%85)'], ['normal', 'Normal (%70)']].map(([v, n]) => `<option value="${v}" ${s.intensity === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
             </div><div class="form-actions"><button class="btn primary" type="submit">Ayarları kaydet</button><span class="msg" data-msg hidden></span></div></form>
-            <div class="lbl" style="margin-top:14px">Kağıt</div><div class="themes row">${THEMES.map(([k, n]) => `<button type="button" class="btn sm" data-theme-set="${k}" aria-pressed="${document.documentElement.getAttribute('data-theme') === k}"><span class="sw sw-${k}"></span>${n}</button>`).join('')}</div></div>
+            <div class="lbl" style="margin-top:14px">Görünüm</div><div class="themes row">${THEMES.map(([k, n, ic]) => themeBtn(k, n, ic, document.documentElement.getAttribute('data-theme'), 'btn sm')).join('')}</div></div>
           <div class="card c-rut"><h2><span class="ico">${ICON.out}</span>Hesap</h2>
             <form data-form="password"><div class="form-grid">
               <div class="field"><label for="pw-c">Mevcut şifre</label><input id="pw-c" type="password" name="current" autocomplete="current-password" required></div>
@@ -910,7 +1037,7 @@
   }
 
   // ---------- YAPAY ZEKÂ SOHBETİ ----------
-  const CHAT_CHIPS = ['Programımı oluştur', '3 ayda AYT matematiği bitirmek istiyorum', 'Haftaya 2 deneme ekle', 'Yarın 18:00’e 30 paragraf ekle', 'Programımı hafiflet', 'Hazır sayısal programı yükle'];
+  const CHAT_CHIPS = () => ['Programımı oluştur', ...EX_PROMPTS_BY[examK()].slice(0, 2), 'Haftaya 2 deneme ekle', 'Yarın 18:00’e 30 soru ekle', 'Programımı hafiflet'];
   function md(text) {
     const lines = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n');
     let out = '', list = false, para = [];
@@ -930,21 +1057,21 @@
     panel.hidden = !S.chat.open;
     if (!S.chat.open) return;
     const c = S.chat;
-    const intro = `Merhaba ${S.user.firstName}! Ben STUDYHERE AI. Neyi, ne zamana kadar bitirmek istediğini ve günde kaç saat çalışabileceğini yaz; sana özel programı hocası ve video önerisiyle ajandana ekleyeyim.`;
-    const msgs = c.msgs.map(m => `<div class="bmsg ${m.role === 'user' ? 'me' : 'ai'}">${m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : md(m.text)}${m.changed ? '<span class="changed">✓ Ajandan güncellendi</span>' : ''}</div>`).join('');
+    const intro = `Merhaba ${S.user.firstName}! Ben **Pini**, StudyHere’in çalışma asistanıyım. ${examDef().name} için neyi, ne zamana kadar bitirmek istediğini ve günde kaç saat çalışabileceğini yaz; sana özel programı ajandana ekleyeyim.`;
+    const msgs = c.msgs.map(m => `<div class="bmsg ${m.role === 'user' ? 'me' : 'ai'}">${m.role === 'user' ? '' : `<span class="bav">${PINI}</span>`}${m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : md(m.text)}${m.changed ? '<span class="changed">✓ Ajandan güncellendi</span>' : ''}</div>`).join('');
     panel.innerHTML = `
-      <div class="bot-head"><span class="av">${BOT_SVG}</span><div><b>STUDYHERE AI</b><small><i class="${S.aiConfigured ? '' : 'off'}"></i>${!S.aiAllowed ? 'STUDYHERE+ Yapay Zekâ paketinde' : S.aiConfigured ? 'Çevrimiçi · kişisel koçun' : 'Henüz ayarlanmadı'}</small></div><span class="sp"></span>
+      <div class="bot-head"><span class="av">${PINI}</span><div><b>Pini</b><small><i class="${S.aiConfigured ? '' : 'off'}"></i>${!S.aiAllowed ? 'StudyHere+ Yapay Zekâ paketinde' : S.aiConfigured ? 'Çevrimiçi · çalışma asistanın' : 'Henüz ayarlanmadı'}</small></div><span class="sp"></span>
         <button type="button" data-act="chat-reset" title="Sohbeti temizle" aria-label="Sohbeti temizle">⟲</button><button type="button" data-act="chat-close" title="Kapat" aria-label="Sohbeti kapat">✕</button></div>
       <div class="bot-body" id="botBody">
-        <div class="bmsg ai">${md(intro)}</div>
-        ${!S.aiAllowed ? `<div class="bmsg ai">Programını yapay zekânın kurması, takip etmesi ve değiştirmesi <b>STUDYHERE+ Yapay Zekâ</b> paketinde. Ücretsiz planda ajandanı, kitaplığını ve deneme analizlerini kendin düzenlersin; hazır programları da kullanabilirsin.<br><br><a class="btn sm primary" href="#plus" data-act="chat-close">Paketlere bak</a></div>` : ''}
+        <div class="bmsg ai"><span class="bav">${PINI}</span>${md(intro)}</div>
+        ${!S.aiAllowed ? `<div class="bmsg ai">Programını yapay zekânın kurması, takip etmesi ve değiştirmesi <b>StudyHere+ Yapay Zekâ</b> paketinde. Ücretsiz planda ajandanı, kitaplığını ve deneme analizlerini kendin düzenlersin; hazır programları da kullanabilirsin.<br><br><a class="btn sm primary" href="#plus" data-act="chat-close">Paketlere bak</a></div>` : ''}
         ${S.aiAllowed && !S.aiConfigured ? '<div class="bmsg ai">Yapay zekâ asistanı sunucuda henüz açılmadı (ANTHROPIC_API_KEY eksik). O zamana kadar hazır programı yükleyebilir ya da gün sayfasından kendi görevlerini ekleyebilirsin.</div>' : ''}
         ${!c.loaded ? '<div class="typing"><i></i><i></i><i></i></div>' : msgs}
         ${c.busy ? '<div class="typing" aria-label="Yazıyor"><i></i><i></i><i></i></div>' : ''}
       </div>
-      <div class="bot-chips" ${S.aiAllowed ? '' : 'hidden'}>${CHAT_CHIPS.map(x => `<button type="button" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      <form class="bot-input" data-form="chat"><textarea name="message" id="botIn" maxlength="2000" placeholder="${S.aiAllowed ? 'Hedefini yaz… (Enter gönderir)' : 'Bu özellik STUDYHERE+ Yapay Zekâ paketinde'}" aria-label="Mesaj" ${c.busy || !S.aiAllowed ? 'disabled' : ''}></textarea><button type="submit" aria-label="Gönder" ${c.busy || !S.aiAllowed ? 'disabled' : ''}>${ICON.send}</button></form>
-      <div class="bot-foot">${c.left != null ? `Bugün ${c.left} mesaj hakkın kaldı · ` : ''}STUDYHERE AI hata yapabilir; programı her zaman kontrol et.</div>`;
+      <div class="bot-chips" ${S.aiAllowed ? '' : 'hidden'}>${CHAT_CHIPS().map(x => `<button type="button" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <form class="bot-input" data-form="chat"><textarea name="message" id="botIn" maxlength="2000" placeholder="${S.aiAllowed ? 'Pini’ye yaz… (Enter gönderir)' : 'Bu özellik StudyHere+ Yapay Zekâ paketinde'}" aria-label="Mesaj" ${c.busy || !S.aiAllowed ? 'disabled' : ''}></textarea><button type="submit" aria-label="Gönder" ${c.busy || !S.aiAllowed ? 'disabled' : ''}>${ICON.send}</button></form>
+      <div class="bot-foot">${c.left != null ? `Bugün ${c.left} mesaj hakkın kaldı · ` : ''}Pini hata yapabilir; programı her zaman kontrol et.</div>`;
     const body = document.getElementById('botBody'); if (body) body.scrollTop = body.scrollHeight;
   }
   async function openChat(prompt) {
@@ -977,12 +1104,29 @@
   }
 
   // ---------- GİRİŞ / KAYIT ----------
+  // Giriş ekranı: sınav seçilince geri sayım o sınava döner
+  function authBrand() {
+    const k = S.authExam || 'yks', E = Y.EXAMS[k], ses = Y.nextSession(k, dt.todayISO());
+    return `<section class="auth-brand">
+      <h1 class="auth-logo">${LOGO}</h1>
+      <div class="auth-exams" role="group" aria-label="Geri sayım için sınav seç">${Object.entries(Y.EXAMS).map(([x, e]) => `<button type="button" data-auth-exam="${x}" aria-pressed="${x === k}">${e.name}</button>`).join('')}</div>
+      <div class="auth-cdl"><b>${esc(E.dat)} kalan süre</b><span>${esc(ses.label)} · ${fmtLong(ses.date)}, ${ses.time}</span></div>
+      <div class="auth-cd"><div><b data-cd="d" data-anim>–</b><small>gün</small></div><div><b data-cd="h" data-anim>–</b><small>saat</small></div><div><b data-cd="m" data-anim>–</b><small>dakika</small></div><div class="cd-sec"><b data-cd="s" data-anim>–</b><small>saniye</small></div></div>
+      <p>Kareli ajandan, kitaplığın, odak zamanlayıcın ve çalışma arkadaşların tek yerde. LGS, YKS, YDS, ALES ve KPSS’ye hazırlananlar için.</p>
+      <ul><li>Günlük, haftalık, aylık program; hazırlandığın sınava göre kurulur</li><li>Kaynaklarım: kitabından ve video listenden günlük görev</li><li>Odaklanma zamanlayıcısı, çalışma odaları, deneme analizleri</li><li>Pini: programını seninle kuran çalışma asistanın</li></ul>
+      <span class="auth-pini">${PINI}</span></section>`;
+  }
+  function setAuthExam(k) {
+    if (!Y.EXAMS[k]) return;
+    S.authExam = k;
+    const b = root.querySelector('.auth-brand'); if (b) b.outerHTML = authBrand();
+    const sel = root.querySelector('[data-reg-exam]'); if (sel && sel.value !== k) sel.value = k;
+    const f = root.querySelector('[data-reg-field]'); if (f) f.hidden = k !== 'yks';
+    tick();
+  }
   function renderAuth(mode, info) {
     S.auth = Object.assign(S.auth, info || {});
-    const brand = `<section class="auth-brand"><div class="auth-cd"><div><b data-cd="d">–</b><small>gün</small></div><div><b data-cd="h">–</b><small>saat</small></div><div><b data-cd="m">–</b><small>dakika</small></div><div><b data-cd="s">–</b><small>saniye</small></div></div>
-      <h1 class="auth-logo">${LOGO}</h1>
-      <p>Kareli ajandan, kitaplığın, odak zamanlayıcın ve çalışma arkadaşların tek yerde. TYT: 19 Haziran 2027 · AYT: 20 Haziran 2027.</p>
-      <ul><li>Günlük, haftalık, aylık ajanda; saatleri ve molaları sen belirlersin</li><li>Kitaplığım ve Videolarım: kitabından ve listenden günlük görev</li><li>Odak zamanlayıcısı, çalışma odaları, deneme net grafikleri</li><li>STUDYHERE+: danışman, derece öğrencisi ya da yapay zekâ programını kursun</li></ul></section>`;
+    const brand = authBrand();
     let form = '';
     if (mode === 'login') form = `<form class="auth-card" data-form="login"><h2>Giriş yap</h2>
         <div class="field"><label for="lg-u">Kullanıcı adı</label><input id="lg-u" name="username" autocomplete="username" required value="${esc(S.auth.username || '')}"></div>
@@ -993,8 +1137,10 @@
         <div class="form-grid"><div class="field"><label for="rg-f">Ad</label><input id="rg-f" name="firstName" autocomplete="given-name" maxlength="50" required></div><div class="field"><label for="rg-l">Soyad</label><input id="rg-l" name="lastName" autocomplete="family-name" maxlength="50" required></div></div>
         <div class="field"><label for="rg-u">Kullanıcı adı</label><input id="rg-u" name="username" autocomplete="username" pattern="[a-zA-Z0-9_.]{3,24}" title="3–24 karakter: harf, rakam, nokta, alt çizgi" required></div>
         <div class="field"><label for="rg-e">E-posta</label><input id="rg-e" type="email" name="email" autocomplete="email" required></div>
+        <div class="form-grid"><div class="field"><label for="rg-x">Hangi sınava hazırlanıyorsun?</label><select id="rg-x" name="exam" required data-reg-exam>${Object.entries(Y.EXAMS).map(([k, e]) => `<option value="${k}" ${k === (S.authExam || 'yks') ? 'selected' : ''}>${e.name} · ${esc(e.full)}</option>`).join('')}</select></div>
+          <div class="field" data-reg-field ${(S.authExam || 'yks') === 'yks' ? '' : 'hidden'}><label for="rg-fd">Alanın</label><select id="rg-fd" name="field">${FIELDS.map(f => `<option>${f}</option>`).join('')}</select></div></div>
         <div class="form-grid"><div class="field"><label for="rg-p">Şifre</label><input id="rg-p" type="password" name="password" autocomplete="new-password" minlength="8" required></div><div class="field"><label for="rg-p2">Şifre tekrar</label><input id="rg-p2" type="password" name="password2" autocomplete="new-password" minlength="8" required></div></div>
-        <p class="muted" style="margin:0;font-size:13px">Şifre en az 8 karakter, en az bir harf ve bir rakam. Kayıttan sonra e-postana 6 haneli doğrulama kodu gelir.</p>
+        <p class="muted" style="margin:0;font-size:13px">Programın seçtiğin sınava göre kurulur. Şifre en az 8 karakter, en az bir harf ve bir rakam. Kayıttan sonra e-postana 6 haneli doğrulama kodu gelir.</p>
         <button class="btn primary" type="submit">Kayıt ol ve kod gönder</button><p class="msg" data-msg hidden></p>
         <p class="switch">Zaten hesabın var mı? <button type="button" data-auth="login">Giriş yap</button></p></form>`;
     else if (mode === 'verify') form = `<form class="auth-card" data-form="verify"><h2>E-postanı doğrula</h2>
@@ -1015,8 +1161,9 @@
         <div class="field"><label for="rs-p">Yeni şifre</label><input id="rs-p" type="password" name="password" autocomplete="new-password" minlength="8" required></div>
         <button class="btn primary" type="submit">Şifreyi değiştir</button><p class="msg" data-msg hidden></p>
         <p class="switch"><button type="button" data-auth="login">Giriş ekranı</button></p></form>`;
+    document.body.classList.remove('nav-open');
     root.innerHTML = `<div class="auth">${brand}<section class="auth-form">${form}</section></div>`;
-    document.title = 'Giriş · STUDYHERE';
+    document.title = 'Giriş · StudyHere';
     tick();
     const first = root.querySelector('.auth-card input:not([disabled])'); if (first) first.focus();
   }
@@ -1062,6 +1209,21 @@
     try { localStorage.setItem('sh-theme', next); } catch (e) {}
     const y = window.scrollY; renderShell(); route(); window.scrollTo(0, y);
   }
+  // Hazırlanılan sınav değişti: geri sayım yeni sınavın ilk oturumuna, hazır program yeni sınava geçer (kendi kitap ve videoların kalır)
+  function switchExam() {
+    const k = examK(), E = examDef(), R = window.STUDY_READY;
+    const ses = Y.nextSession(k, S.today);
+    S.settings.examDate = ses.date; save('settings');
+    if (k !== 'yks') S.program.template.enabled = false;
+    let msg = `Hazırlandığın sınav ${E.name} oldu; geri sayım ${fmtLong(ses.date)} tarihine kuruldu.`;
+    if (R && (S.program.ready || S.plan.empty)) {
+      const key = R.recommend(S.profile);
+      R.apply(S.program, key, { from: S.today, examDate: ses.date });
+      msg += ` Programın “${R.PROGRAMS[key].name}” olarak yeniden kuruldu.`;
+    }
+    save('program'); rebuild();
+    return msg;
+  }
   function enableTemplate(on) {
     S.program.template.enabled = on;
     if (on) {
@@ -1087,6 +1249,8 @@
       location.hash = '#gun/' + el.value;
     } else if (el.matches('[data-avatar]')) {
       loadAvatar(el.files && el.files[0]);
+    } else if (el.matches('[data-reg-exam]')) {
+      setAuthExam(el.value);
     }
   });
   document.addEventListener('input', e => {
@@ -1109,6 +1273,7 @@
   document.addEventListener('keydown', e => {
     if (e.target.id === 'botIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(e.target.value); return; }
     if (e.key === 'Escape' && document.getElementById('player')) { closePlayer(); return; }
+    if (e.key === 'Escape' && narrow() && document.body.classList.contains('nav-open')) { setNav(false, true); const t = document.querySelector('[data-act="nav-toggle"]'); if (t) t.focus(); return; }
     if (e.key === 'Escape') { const m = document.getElementById('userMenu'); if (m && !m.hidden) { m.hidden = true; return; } if (S.chat.open) { S.chat.open = false; renderChat(); } return; }
     if (!S.view || S.view.name !== 'day' || e.target.closest('input, textarea, select') || e.altKey || e.ctrlKey || e.metaKey) return;
     const d = clampDay(S.view.date || S.today), i = S.plan.byDate[d];
@@ -1119,13 +1284,14 @@
     const menu = document.getElementById('userMenu');
     if (menu && !menu.hidden && !e.target.closest('#userMenu, [data-act="menu"]')) { menu.hidden = true; const b = document.querySelector('[data-act="menu"]'); if (b) b.setAttribute('aria-expanded', 'false'); }
     if (e.target.id === 'player') { closePlayer(); return; }
-    const t = e.target.closest('button, a[data-act], a[data-play], [data-goday]');
+    const t = e.target.closest('button, a[data-act], a[data-play], [data-goday], .side-scrim');
     if (!t) return;
     if (t.dataset.play != null) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); const f = findTask(t.dataset.play); openPlayer(t.getAttribute('href'), t.dataset.play, f ? f.t.title : t.textContent); return; }
     if (t.dataset.themeSet) { setTheme(t.dataset.themeSet); return; }
     const st = S.progress;
     if (t.dataset.goday) { location.hash = '#gun/' + t.dataset.goday; return; }
     if (t.dataset.auth) { renderAuth(t.dataset.auth); return; }
+    if (t.dataset.authExam) { setAuthExam(t.dataset.authExam); return; }
     if (t.dataset.chip) { sendChat(t.dataset.chip); return; }
     if (t.dataset.hide) { st.hidden[t.dataset.hide] = 1; save('progress'); rerender(); toast('Görev kaldırıldı. Gün sonundaki listeden geri alabilirsin.'); return; }
     if (t.dataset.unhide) { delete st.hidden[t.dataset.unhide]; save('progress'); rerender(); return; }
@@ -1147,6 +1313,9 @@
     if (!act) return;
     if (act === 'menu') { e.preventDefault(); const m = document.getElementById('userMenu'); m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); }
     else if (act === 'menu-close') { const m = document.getElementById('userMenu'); if (m) m.hidden = true; }
+    else if (act === 'nav-toggle') setNav(!document.body.classList.contains('nav-open'));
+    else if (act === 'nav-close') setNav(false);
+    else if (act === 'exam-date') { const i = document.getElementById('st-exam'); if (i) i.value = t.dataset.date; t.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === t)); }
     else if (act === 'theme-next') { const cur = document.documentElement.getAttribute('data-theme'); const i = THEMES.findIndex(x => x[0] === cur); setTheme(THEMES[(i + 1) % THEMES.length][0]); }
     else if (act === 'player-close') closePlayer();
     else if (act === 'remote-exit') exitRemote();
@@ -1212,7 +1381,7 @@
       } else if (kind === 'verify') {
         busy(true);
         await api('POST', '/api/auth/verify', { username: S.auth.username, code: fd.code });
-        location.hash = '#bugun'; await boot(); toast('Hesabın doğrulandı. STUDYHERE AI ile programını kurarak başla!');
+        location.hash = '#bugun'; await boot();
       } else if (kind === 'forgot') {
         busy(true);
         const r = await api('POST', '/api/auth/forgot', { username: fd.username });
@@ -1247,14 +1416,18 @@
         busy(true);
         if (fd.firstName !== S.user.firstName || fd.lastName !== S.user.lastName) { const r = await api('PATCH', '/api/me', { firstName: fd.firstName, lastName: fd.lastName }); S.user = r.user; }
         const fieldChanged = fd.field !== S.profile.field;
+        const examChanged = !!Y.EXAMS[fd.exam] && fd.exam !== examK();
         Object.assign(S.profile, {
-          school: fd.school.trim(), grade: fd.grade, field: fd.field, city: fd.city.trim(), university: fd.university.trim(), department: fd.department.trim(),
+          exam: Y.EXAMS[fd.exam] ? fd.exam : examK(), targetScore: fd.targetScore != null ? String(fd.targetScore).trim() : S.profile.targetScore,
+          school: fd.school.trim(), grade: fd.grade, field: fd.field || S.profile.field, city: fd.city.trim(), university: fd.university.trim(), department: String(fd.department || '').trim(),
           targetRank: Number(fd.targetRank) || 100000, dailyHours: fd.dailyHours, schoolHours: fd.schoolHours.trim(), restDay: fd.restDay,
           resources: fd.resources.trim(), favTeachers: fd.favTeachers.trim(), why: fd.why,
         });
-        save('profile'); renderShell(); route(); toast(fieldChanged ? 'Profil kaydedildi. AYT deneme sayfan yeni alanına göre güncellendi.' : 'Profil kaydedildi.');
+        save('profile');
+        const msg = examChanged ? switchExam() : fieldChanged ? 'Profil kaydedildi. AYT deneme sayfan yeni alanına göre güncellendi.' : 'Profil kaydedildi.';
+        renderShell(); route(); toast(msg);
       } else if (kind === 'targets') {
-        for (const k of ['tyt', 'amat', 'fiz', 'kim', 'bio', 'ayt']) if (fd[k] != null) S.profile.targetNets[k] = Math.max(0, Number(fd[k]) || 0);
+        for (const k of ['tyt', 'amat', 'fiz', 'kim', 'bio', 'ayt', 'lgs', 'yds', 'ales', 'kpss']) if (fd[k] != null) S.profile.targetNets[k] = Math.max(0, Number(fd[k]) || 0);
         save('profile'); rerender(); toast('Hedef netler kaydedildi.');
       } else if (kind === 'weak') {
         const v = (fd.topic || '').trim(); if (!v) return;
@@ -1287,8 +1460,8 @@
   });
 
   window.SH = {
-    S, Y, CH, CAT, dt, esc, r2, fmtMin, mmss, ICON, BOT_SVG, LOGO, ROLE_LABEL, SUBJ_LABEL, SUBJ_CLS, FIELDS, GRADES,
-    api, save, toast, flushAll, rebuild, renderShell, route, rerender, renderView, planDay, clampDay, speed, quoteFor, taskRow, blockHTML, findTask,
+    S, Y, CH, CAT, dt, esc, r2, fmtMin, mmss, ICON, BOT_SVG, PINI, LOGO, ROLE_LABEL, SUBJ_LABEL, SUBJ_CLS, FIELDS, GRADES, GRADES_BY, examK, examDef, adminMode, countdownCard, EXAM_TYPES,
+    api, save, toast, flushAll, rebuild, renderShell, route, rerender, renderView, planDay, clampDay, speed, quoteFor, quoteHTML, taskRow, blockHTML, findTask,
     twoStep, showMsg, openPlayer, ytParse, enterRemote, exitRemote, applyData, avatarHTML, initials, examLines, cdBoxes, fmtLong, normLibrary, blockTopics,
     views: VIEWS, forms: {}, profileCards, onShell: [],
   };

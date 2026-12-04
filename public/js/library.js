@@ -1,4 +1,4 @@
-/* STUDYHERE · Kaynaklarım: Kitaplığım (kapaklı kitaplar, kitaba göre görevler), Videolarım (YouTube listeleri), Hazır programlar. */
+/* StudyHere · Kaynaklarım: Kitaplığım (kapaklı kitaplar, kitaba göre görevler), Videolarım (YouTube listeleri), Hazır programlar. */
 (function () {
   'use strict';
   const SH = window.SH, R = window.STUDY_READY;
@@ -320,20 +320,23 @@
     }).join('')}</div>`;
   }
   function viewReady() {
-    const rec = R.FIELD_KEY[S.profile.field];
+    const K = SH.examK(), E = SH.examDef();
+    const rec = R.recommend(S.profile);
     const cur = S.program.ready;
-    return `<p class="muted">Basit ve uygulanabilir günlük düzen: okuldan sonra yaklaşık 3 saat, her gün paragraf, pazar deneme. Konular sınava 4 hafta kalana kadar günlere dağıtılır, son 4 hafta genel tekrardır. Uyguladıktan sonra saatleri gün sayfasındaki “Saatleri düzenle” ile değiştirebilir, kitaplığındaki kitapları ekleyebilirsin.</p>
-      <div class="ready-grid">${Object.entries(R.PROGRAMS).map(([k, P]) => `<article class="card ready c-${P.color}${cur === k ? ' active' : ''}">
-        <header><h2>${esc(P.name)}</h2>${cur === k ? '<span class="chip on">Aktif</span>' : rec === k ? '<span class="chip">Alanına uygun</span>' : ''}</header>
+    const keys = R.forExam(K);
+    return `<p class="muted">${esc(E.name)} için basit ve uygulanabilir günlük düzen: her gün kısa bir rutin, pazar deneme. Konular sınava 4 hafta kalana kadar günlere dağıtılır, son 4 hafta genel tekrardır. Uyguladıktan sonra saatleri gün sayfasındaki “Saatleri düzenle” ile değiştirebilir, kitaplığındaki kitapları ekleyebilirsin.</p>
+      <div class="ready-grid">${keys.map(k => [k, R.PROGRAMS[k]]).map(([k, P]) => `<article class="card ready c-${P.color}${cur === k ? ' active' : ''}">
+        <header><h2>${esc(P.name)}</h2>${cur === k ? '<span class="chip on">Aktif</span>' : rec === k ? `<span class="chip">${K === 'yks' ? 'Alanına uygun' : 'Sınavına uygun'}</span>` : ''}</header>
         <p class="muted">${esc(P.desc)}</p>
         ${weekPreview(P)}
         <div class="form-actions">${cur === k ? `<a class="btn" href="#hafta">Haftalık programa git</a><button class="btn danger" type="button" data-lib="ready-off">Programdan kaldır</button>` : `<button class="btn ${rec === k || !rec ? 'primary' : ''}" type="button" data-lib="ready" data-id="${k}">Bu programı kullan</button>`}</div>
       </article>`).join('')}
-      <article class="card ready c-mat${S.program.template.enabled ? ' active' : ''}">
+      ${K !== 'yks' ? '' : `<article class="card ready c-mat${S.program.template.enabled ? ' active' : ''}">
         <header><h2>Yoğun Sayısal Derece Programı</h2>${S.program.template.enabled ? '<span class="chip on">Aktif</span>' : '<span class="chip">Günde ~8-10 saat</span>'}</header>
         <p class="muted">Video listeli konu kampı (897 ders), Mart-Nisan pekiştirme, Mayıs’tan itibaren deneme kampı. Sınava tam gaz hazırlanan sayısal öğrenciler için.</p>
         <div class="form-actions">${S.program.template.enabled ? '<button class="btn danger" type="button" data-act="template-off">Kapat</button>' : '<button class="btn" type="button" data-act="template-on">Aç</button>'}</div>
-      </article></div>`;
+      </article>`}</div>
+      <p class="muted small" style="margin-top:12px">Başka bir sınava mı hazırlanıyorsun? Profilim’den “Hazırlandığım sınav”ı değiştir; programın ve geri sayımın ona göre kurulur.</p>`;
   }
 
   // ---------- görünüm ----------
@@ -341,7 +344,7 @@
     nav: 'kaynaklar', title: 'Kaynaklarım',
     render(v) {
       const a = v.a || '';
-      const sub = a === 'videolar' ? 'YouTube videoların ve oynatma listelerin; programda tıklayınca site içinde açılır.' : a === 'hazir' ? 'TYT + AYT Sayısal, Eşit Ağırlık, Sözel ve Dil için basit günlük programlar.' : 'Kitaplarını ders ders düzenle; görevlerin kitabından gelsin.';
+      const sub = a === 'videolar' ? 'YouTube videoların ve oynatma listelerin; programda tıklayınca site içinde açılır.' : a === 'hazir' ? SH.examDef().name + ' için hazır günlük programlar.' : 'Kitaplarını ders ders düzenle; görevlerin kitabından gelsin.';
       const body = a === 'videolar' ? viewVideos() : a === 'hazir' ? viewReady() : viewBooks();
       return `<div class="page-head"><div><h1 class="page-title">Kaynaklarım</h1><div class="sub">${sub}</div></div></div>${tabs(a)}${body}`;
     },

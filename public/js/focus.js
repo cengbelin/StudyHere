@@ -1,21 +1,26 @@
-/* STUDYHERE · Odak: saat, zamanlayıcı (pomodoro) ve kronometre; motivasyon sözleri; saate göre programdaki görev. */
+/* StudyHere · Odak: saat, zamanlayıcı (pomodoro) ve kronometre; flip / halka / dijital saat stilleri ve renkleri; motivasyon sözleri; saate göre programdaki görev. */
 (function () {
   'use strict';
   const SH = window.SH;
   const { S, Y, dt, esc, ICON, save, toast, fmtMin, taskRow } = SH;
   const PRESETS = [[25, 5], [50, 10], [90, 15]];
+  // Saat görünümü: stil ve renk (tarayıcıda kullanıcıya göre saklanır)
+  const STYLES = [['flip', 'Flip saat'], ['ring', 'Halka'], ['dijital', 'Dijital']];
+  const COLORS = [['gece', 'Gece', '#141b2d'], ['sari', 'Sarı', '#ffc21a'], ['mavi', 'Mavi', '#1f6fff'], ['beyaz', 'Beyaz', '#ffffff'], ['yesil', 'Yeşil', '#15803d'], ['turuncu', 'Turuncu', '#ea580c']];
   const p2 = n => String(n).padStart(2, '0');
   const fmtMs = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + p2(m) : p2(m)) + ':' + p2(s % 60); };
   const fmtSw = ms => { const t = Math.max(0, Math.floor(ms / 100)); const s = Math.floor(t / 10); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + p2(m) : p2(m)) + ':' + p2(s % 60) + '.' + (t % 10); };
   const nowHM = () => { const d = new Date(); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const storeKey = () => 'sh-focus-' + (S.user ? S.user.username : '');
 
-  const DEF = { mode: 'timer', focusMin: 25, breakMin: 5, phase: 'focus', running: false, endAt: 0, left: 25 * 60e3, segAt: 0, cycles: 0, sw: { on: false, at: 0, acc: 0, laps: [] }, task: '', q: 0 };
+  const DEF = { mode: 'timer', focusMin: 25, breakMin: 5, phase: 'focus', running: false, endAt: 0, left: 25 * 60e3, segAt: 0, cycles: 0, sw: { on: false, at: 0, acc: 0, laps: [] }, task: '', q: 0, style: 'flip', color: 'gece' };
   let F = null;
   function state() {
     if (F) return F;
     try { F = Object.assign({}, DEF, JSON.parse(localStorage.getItem(storeKey()) || 'null') || {}); } catch (e) { F = Object.assign({}, DEF); }
     F.sw = Object.assign({ on: false, at: 0, acc: 0, laps: [] }, F.sw || {});
+    if (!STYLES.some(x => x[0] === F.style)) F.style = 'flip';
+    if (!COLORS.some(x => x[0] === F.color)) F.color = 'gece';
     if (F.running && F.endAt < Date.now() - 6 * 3600e3) { F.running = false; F.left = F.focusMin * 60e3; F.phase = 'focus'; }
     return F;
   }
@@ -106,6 +111,45 @@
     if (F.mode === 'sw') return fmtSw(swNow());
     return fmtMs(F.running ? F.endAt - Date.now() : F.left);
   }
+  // Flip saat: rakam kartları; değişen rakam üst yarısı düşerek döner
+  function parts() {
+    if (F.mode === 'clock') { const d = new Date(); return { groups: [p2(d.getHours()), p2(d.getMinutes()), p2(d.getSeconds())], small: true, suffix: '' }; }
+    if (F.mode === 'sw') { const [a, b] = fmtSw(swNow()).split('.'); return { groups: a.split(':'), small: false, suffix: '.' + b }; }
+    return { groups: fmtMs(F.running ? F.endAt - Date.now() : F.left).split(':'), small: false, suffix: '' };
+  }
+  const sigOf = p => p.groups.map(g => g.length).join(',') + (p.small ? 's' : '') + (p.suffix ? 'x' : '');
+  const card = ch => `<span class="fd" data-v="${ch}"><span class="h t"><i>${ch}</i></span><span class="h b"><i>${ch}</i></span><span class="h t fl"><i>${ch}</i></span><span class="h b fl"><i>${ch}</i></span></span>`;
+  const flipHTML = p => p.groups.map((g, i) => `${i ? '<span class="fsep" aria-hidden="true">:</span>' : ''}<span class="fg${p.small && i === p.groups.length - 1 ? ' sm' : ''}">${[...g].map(card).join('')}</span>`).join('') + (p.suffix ? `<span class="fsuf">${p.suffix}</span>` : '');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function flipTo(c, nv) {
+    const ov = c.dataset.v;
+    c.dataset.v = nv;
+    const [t, b, ft, fb] = c.children;
+    t.firstChild.textContent = nv; fb.firstChild.textContent = nv;
+    if (reduce.matches) { b.firstChild.textContent = nv; return; }
+    b.firstChild.textContent = ov; ft.firstChild.textContent = ov;
+    c.classList.remove('go'); void c.offsetWidth; c.classList.add('go');
+    clearTimeout(c._t);
+    c._t = setTimeout(() => { b.firstChild.textContent = c.dataset.v; c.classList.remove('go'); }, 540);
+  }
+  function flipUpdate(el, p) {
+    const sig = sigOf(p);
+    if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = flipHTML(p); return; }
+    const chars = p.groups.join('');
+    el.querySelectorAll('.fd').forEach((c, i) => { if (c.dataset.v !== chars[i]) flipTo(c, chars[i]); });
+    const sf = el.querySelector('.fsuf'); if (sf && sf.textContent !== p.suffix) sf.textContent = p.suffix;
+    el.setAttribute('aria-label', p.groups.join(':'));
+  }
+  function clockHTML(pct) {
+    const c = 'c-' + F.color;
+    if (F.style === 'flip') { const p = parts(); return `<div class="fclock flip ${c}" style="--p:${pct}"><div class="flip" id="fDisp" data-sig="${sigOf(p)}" role="timer" aria-label="${p.groups.join(':')}">${flipHTML(p)}</div>${F.mode === 'timer' ? '<div class="fbar"><i></i></div>' : ''}</div>`; }
+    if (F.style === 'dijital') return `<div class="fclock dig ${F.mode} ${c}" style="--p:${pct}"><div class="fdisp" id="fDisp" aria-live="off">${display()}</div>${F.mode === 'timer' ? '<div class="fbar"><i></i></div>' : ''}</div>`;
+    return `<div class="fclock ${F.mode} ${c}" style="--p:${pct}"><div class="fdisp" id="fDisp" aria-live="off">${display()}</div></div>`;
+  }
+  const styleBar = () => `<div class="fstyle" role="group" aria-label="Saat görünümü">
+      <div class="fseg">${STYLES.map(([k, l]) => `<button type="button" data-fx="style" data-v="${k}" aria-pressed="${F.style === k}">${l}</button>`).join('')}</div>
+      <div class="fcolors">${COLORS.map(([k, l, col]) => `<button type="button" class="fsw" style="--c:${col}" data-fx="color" data-v="${k}" aria-pressed="${F.color === k}" title="${l}" aria-label="Saat rengi: ${l}"></button>`).join('')}</div>
+    </div>`;
   function ringPct() {
     if (F.mode !== 'timer') return 0;
     const total = (F.phase === 'focus' ? F.focusMin : F.breakMin) * 60e3;
@@ -142,9 +186,10 @@
         <div class="day-nav"><button class="btn sm" type="button" data-fx="full">${ICON.timer} Tam ekran</button>${'Notification' in window && Notification.permission === 'default' ? '<button class="btn sm" type="button" data-fx="notif">Bildirim izni</button>' : ''}</div></div>
       <section class="focus-stage" id="focusStage">
         <nav class="fmodes" role="tablist">${[['clock', 'Saat', ICON.clock], ['timer', 'Zamanlayıcı', ICON.timer], ['sw', 'Kronometre', ICON.play]].map(([k, l, ic]) => `<button type="button" role="tab" aria-selected="${F.mode === k}" data-fx="mode" data-m="${k}">${ic}${l}</button>`).join('')}</nav>
-        <div class="fclock ${F.mode}" style="--p:${pct}"><div class="fdisp" id="fDisp" aria-live="off">${display()}</div></div>
+        ${clockHTML(pct)}
+        ${styleBar()}
         ${controls()}
-        <blockquote class="fquote" id="fQuote">“${esc(quote())}”</blockquote>
+        <div class="fqwrap"><blockquote class="fquote" id="fQuote">${SH.quoteHTML(quote())}</blockquote><button class="fqnext" type="button" data-fx="quote" title="Başka bir söz" aria-label="Başka bir söz göster">↻</button></div>
         ${nowBar()}
       </section>
       <div class="grid2 focus-side">
@@ -164,9 +209,9 @@
   setInterval(() => {
     if (!F) return;
     if (F.running && F.mode !== 'none' && Date.now() >= F.endAt) tDone();
-    if (Date.now() - lastQ > 25000) { lastQ = Date.now(); F.q++; const q = document.getElementById('fQuote'); if (q) { q.classList.remove('in'); void q.offsetWidth; q.textContent = '“' + quote() + '”'; q.classList.add('in'); } }
+    if (Date.now() - lastQ > 25000) { lastQ = Date.now(); F.q++; const q = document.getElementById('fQuote'); if (q) { q.classList.remove('in'); void q.offsetWidth; q.innerHTML = SH.quoteHTML(quote()); q.classList.add('in'); } }
     const d = document.getElementById('fDisp');
-    if (d) { d.innerHTML = display(); const c = d.parentElement; if (c) c.style.setProperty('--p', ringPct()); }
+    if (d) { if (F.style === 'flip') flipUpdate(d, parts()); else d.innerHTML = display(); const c = d.parentElement; if (c) c.style.setProperty('--p', ringPct()); }
     const pill = document.getElementById('focusPill');
     const active = F.running || F.sw.on;
     if (pill) {
@@ -175,7 +220,7 @@
       if (active && pb) pb.textContent = F.running ? fmtMs(F.endAt - Date.now()) : fmtSw(swNow()).slice(0, -2);
       pill.classList.toggle('brk', F.running && F.phase === 'break');
     }
-    if (onView() && active) document.title = (F.running ? fmtMs(F.endAt - Date.now()) + (F.phase === 'break' ? ' mola' : '') : fmtSw(swNow()).slice(0, -2)) + ' · Odak · STUDYHERE';
+    if (onView() && active) document.title = (F.running ? fmtMs(F.endAt - Date.now()) + (F.phase === 'break' ? ' mola' : '') : fmtSw(swNow()).slice(0, -2)) + ' · Odak · StudyHere';
   }, 250);
   SH.onShell.push(() => {
     state();
@@ -198,6 +243,9 @@
     if (!t || !F) return;
     const a = t.dataset.fx;
     if (a === 'mode') { F.mode = t.dataset.m; }
+    else if (a === 'quote') { F.q++; lastQ = Date.now(); }
+    else if (a === 'style') { if (STYLES.some(x => x[0] === t.dataset.v)) F.style = t.dataset.v; }
+    else if (a === 'color') { if (COLORS.some(x => x[0] === t.dataset.v)) F.color = t.dataset.v; }
     else if (a === 'timer') { if (F.running) tPause(); else tStart(); }
     else if (a === 'reset') tReset();
     else if (a === 'skip') { F.phase = 'focus'; F.running = false; F.left = F.focusMin * 60e3; wake(false); }
