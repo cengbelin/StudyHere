@@ -1,4 +1,11 @@
-# StudyHere
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/studyhere-logo-dark.svg">
+    <img src="docs/logo/studyhere-logo.svg" alt="StudyHere" width="380">
+  </picture>
+</h1>
+
+<p align="center"><b>LGS · YKS · YDS · ALES · KPSS</b> için kareli çalışma ajandası</p>
 
 Study**Here**: kareli kâğıt hissi veren, mavi-beyaz-siyah bir çalışma ajandası. **LGS, YKS, YDS, ALES ve KPSS**’ye hazırlananlar için: kayıt olurken hangi sınava hazırlandığı sorulur, program ve geri sayım o sınava göre kurulur. Maskotu **Pini** (damla) logoda, programda o anki maddenin önünde ve yapay zekâ asistanı olarak durur.
 
@@ -94,3 +101,7 @@ node scripts/check-plan.js
 ```
 
 Bu komut programı üretir ve özetini yazar: evreler, günlük hedefler, deneme sayıları ve dağıtılan video sayısı.
+
+## Logo
+
+Logo dosyaları `docs/logo/` klasöründedir: `studyhere-logo.svg` (açık zemin), `studyhere-logo-dark.svg` (koyu zemin) ve yalnızca maskot için `pini.svg`. Yazılar vektöre çevrildiği için yazı tipi kurulu olmayan yerlerde de aynı görünür. Sitedeki logo ise `public/js/app.js` içindeki `PINI` ve `LOGO` tanımlarından çizilir; maskot değişirse bu dosyalar da güncellenmelidir.
