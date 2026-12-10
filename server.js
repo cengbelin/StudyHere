@@ -41,6 +41,7 @@ const q = {
     await db.run('DELETE FROM codes WHERE user_id = ?', id);
     await db.run('DELETE FROM sessions WHERE user_id = ?', id);
     await db.run('DELETE FROM user_data WHERE user_id = ?', id);
+    await db.run('DELETE FROM mistakes WHERE user_id = ?', id);
     await db.run('DELETE FROM users WHERE id = ?', id);
   },
   getCode: (id, p) => db.get('SELECT * FROM codes WHERE user_id = ? AND purpose = ?', id, p),
@@ -200,12 +201,13 @@ function maskEmail(e) {
   return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '*'.repeat(Math.min(6, u.length - 2))) + '@' + d;
 }
 
-// ---------- modüller: kaynaklar, StudyHere+, çalışma odası, online ders ----------
+// ---------- modüller: kaynaklar, StudyHere+, çalışma odası, online ders, hata defteri ----------
 const resources = require('./lib/resources');
 const modCtx = { getDb: () => db, send, limited, now, isAdmin: req => isAdmin(req), DATA_KEYS };
 const plusMod = require('./lib/plus')(modCtx);
 const roomsMod = require('./lib/rooms')(modCtx);
 const lessonsMod = require('./lib/lessons')(Object.assign({}, modCtx, { roleOf: plusMod.roleOf }));
+const mistakesMod = require('./lib/mistakes')(modCtx);
 
 // ---------- API ----------
 const EXAM_KEYS = new Set(['lgs', 'yks', 'yds', 'ales', 'kpss']);
@@ -386,8 +388,8 @@ const routes = {
     send(res, 200, { ok: true, user: publicUser(await q.userById(user.id)) });
   },
 };
-Object.assign(routes, plusMod.routes, roomsMod.routes, lessonsMod.routes);
-const dynRoutes = [...plusMod.dyn, ...roomsMod.dyn, ...lessonsMod.dyn];
+Object.assign(routes, plusMod.routes, roomsMod.routes, lessonsMod.routes, mistakesMod.routes);
+const dynRoutes = [...plusMod.dyn, ...roomsMod.dyn, ...lessonsMod.dyn, ...mistakesMod.dyn];
 
 async function api(req, res, pathname, query) {
   // CSRF koruması: durum değiştiren isteklerde özel başlık ve aynı köken

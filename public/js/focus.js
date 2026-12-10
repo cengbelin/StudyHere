@@ -168,7 +168,7 @@
     </div>`;
   }
   function controls() {
-    if (F.mode === 'clock') return `<div class="fsub">${esc(dt.fmtDate(dt.todayISO()))} ${esc(Y.WD[new Date().getDay()])}</div>${SH.cdBoxes()}${SH.examLines()}`;
+    if (F.mode === 'clock') return `<div class="fsub">${esc(dt.fmtDate(dt.todayISO()))} ${esc(Y.WD[new Date().getDay()])}</div>`;
     if (F.mode === 'sw') return `<div class="fctl"><button class="btn primary big" type="button" data-fx="sw">${F.sw.on ? 'Duraklat' : swNow() ? 'Devam et' : 'Başlat'}</button><button class="btn big" type="button" data-fx="lap" ${F.sw.on ? '' : 'disabled'}>Tur</button><button class="btn big" type="button" data-fx="sw-reset" ${swNow() ? '' : 'disabled'}>Sıfırla</button></div>
       ${F.sw.laps.length ? `<ol class="laps">${F.sw.laps.map((l, i) => `<li><span>${i + 1}. tur</span><b>${fmtSw(l - (F.sw.laps[i - 1] || 0))}</b><small>${fmtSw(l)}</small></li>`).reverse().join('')}</ol>` : ''}`;
     return `<div class="fphase ${F.phase}">${F.phase === 'focus' ? 'ODAK' : 'MOLA'} · ${F.cycles} oturum tamamlandı</div>

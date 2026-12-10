@@ -37,6 +37,8 @@
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    notebook: '<svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M4 7h4M4 12h4M4 17h4M11 8h5M11 12h5"/></svg>',
     day: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="12" cy="15.5" r="2.2"/></svg>',
     week: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9.5h18M7.5 9.5V21M12 9.5V21M16.5 9.5V21"/></svg>',
     month: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h2M11 14h2M15 14h2M7 18h2M11 18h2"/></svg>',
@@ -205,32 +207,11 @@
       // Değişen rakam kısa bir sıçrama yapar
       if (el.dataset.anim != null && !first && !reduceMotion) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     });
-    // Hazırlık yolculuğu: programın başlangıcından sınava kadar geçen süre
-    const bars = document.querySelectorAll('[data-cd-pct]');
-    if (bars.length && S.plan) {
-      const from = Date.parse(S.plan.start + 'T00:00:00+03:00'), pct = Math.max(0, Math.min(100, (Date.now() - from) / Math.max(1, target - from) * 100));
-      bars.forEach(el => { el.style.width = pct.toFixed(2) + '%'; });
-      document.querySelectorAll('[data-cd-pcttxt]').forEach(el => { el.textContent = '%' + Math.floor(pct); });
-    }
   }
   setInterval(tick, 1000);
   const fmtLong = d => dt.fmtDate(d) + ' ' + Y.WD[dt.dow(d)];
-  function examLines() {
-    const k = examK(), E = Y.EXAMS[k];
-    if (k === 'yks') return `<div class="exams"><span><i></i>TYT: ${fmtLong(S.plan.exam)}, 10:15</span><span class="ayt"><i></i>AYT: ${fmtLong(S.plan.ayt)}, 10:15</span></div>`;
-    const ses = Y.sessionOf(k, S.plan.exam);
-    const later = E.sessions.filter(x => x.date > S.today && x.date !== S.plan.exam);
-    return `<div class="exams"><span><i></i>${esc(ses ? ses.label : E.name)}: ${fmtLong(S.plan.exam)}, ${examTimeOf(S.plan.exam)}</span>${later.map(x => `<span class="ayt"><i></i>${esc(x.label)}: ${fmtLong(x.date)}</span>`).join('')}</div>`;
-  }
-  const cdBoxes = () => `<div class="cd-boxes" aria-live="off"><div><b data-cd="d" data-anim>–</b><small>gün</small></div><div><b data-cd="h" data-anim>–</b><small>saat</small></div><div><b data-cd="m" data-anim>–</b><small>dakika</small></div><div class="cd-sec"><b data-cd="s" data-anim>–</b><small>saniye</small></div></div>`;
-  // Hazırlanılan sınavın canlı geri sayım kartı
-  function countdownCard(d) {
-    const E = examDef();
-    return `<section class="countdown" aria-label="${esc(E.dat)} kalan süre">
-      <div class="cd-info"><span class="cd-badge">${esc(E.name)} ${S.plan.exam.slice(0, 4)}</span><h2>${esc(E.dat)} kalan süre</h2><p>${quoteHTML(quoteFor(d || S.today))}</p>${examLines()}
-        <div class="cd-prog"><span><i data-cd-pct></i></span><small>Hazırlık yolunun <b data-cd-pcttxt>%0</b> kadarı geride</small></div></div>
-      ${cdBoxes()}<span class="cd-pini">${PINI}</span></section>`;
-  }
+  // Gün sayfasının başında sakin bir söz şeridi. Sınav geri sayımı yalnızca menüde durur (çok sayaç kullanıcıyı tedirgin ediyordu).
+  const dayQuote = d => `<section class="day-quote"><span class="dq-pini">${PINI}</span><div><small>Günün sözü</small><p>${quoteHTML(quoteFor(d || S.today))}</p></div></section>`;
 
   // ---------- kabuk: solda alt alta menü ----------
   function navItems() {
@@ -241,6 +222,7 @@
       ['hafta', '#hafta', ICON.week, 'Haftalık program'],
       ['ay', '#ay', ICON.month, 'Aylık program'],
       ['deneme', '#' + examDef().types[0], ICON.chart, 'Deneme analizleri'],
+      ...(S.remote ? [] : [['hata', '#hata', ICON.notebook, 'Hata defterim']]),
       ['kaynaklar', '#kaynaklar', ICON.lib, 'Kaynaklarım'],
       ['odak', '#odak', ICON.timer, 'Odaklanma'],
     ];
@@ -272,9 +254,10 @@
           <header class="top"><div class="top-in">
             <button class="nav-tog" type="button" data-act="nav-toggle" aria-label="Menüyü aç/kapat" aria-controls="side" aria-expanded="false">${ICON.menu}<span>Menü</span></button>
             <a class="logo logo-sm" href="${home}" aria-label="StudyHere ana sayfa">${LOGO}</a>
+            ${admin ? '' : `<form class="top-search" role="search" data-form="search" autocomplete="off"><span class="ts-ico" aria-hidden="true">${ICON.search}</span><input type="search" name="q" placeholder="Video kaynağı ara…" aria-label="Video kaynağı ara" maxlength="120" value="${esc(S.searchQ || '')}"></form>
+            <a class="icon-btn ts-btn" href="#ara" aria-label="Ara" title="Ara">${ICON.search}</a>`}
             <span class="sp"></span>
             <div class="top-r">
-              ${admin ? '' : `<span class="cd-pill" title="${esc(E.dat)} kalan süre"><em>${esc(E.name)}</em><b data-cd="d">–</b><span>g</span><b data-cd="h">–</b><span>s</span><b data-cd="m">–</b><span>d</span><span class="cd-s"><b data-cd="s">–</b><span>sn</span></span></span>`}
               <a class="focus-pill" id="focusPill" href="#odak" hidden></a>
               <button class="icon-btn mode-btn" type="button" data-act="theme-next" aria-label="${theme === 'siyah' ? 'Gündüz moduna geç' : 'Gece moduna geç'}" title="${themeName} · ${theme === 'siyah' ? 'Gündüz moduna geç' : 'Gece moduna geç'}">${theme === 'siyah' ? ICON.sun : ICON.moon}</button>
               <button class="avatar" type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Profil menüsü">${S.profile.avatar ? `<img src="${esc(S.profile.avatar)}" alt="">` : esc(initials())}</button>
@@ -508,7 +491,7 @@
     const navBtn = (x, label, arrow) => x ? `<a class="icon-btn" href="#gun/${x.date}" aria-label="${label}">${arrow}</a>` : `<button class="icon-btn" type="button" disabled aria-label="${label} yok">${arrow}</button>`;
     S.piniKey = d === S.today ? piniKeyFor(day) : null;
     let h = `
-      ${countdownCard(d)}
+      ${dayQuote(d)}
       ${S.plan.empty ? emptyHero() : ''}
       <div class="day-head">
         <div><h1 class="wd">${Y.WD[dt.dow(d)]}</h1><div class="dt">${dt.fmtDate(d)}${d === S.today ? ' · bugün' : ''}</div></div>
@@ -934,8 +917,7 @@
     return `
       <div class="hero">${avatarHTML('lg')}<div><h1>${esc(u.firstName)} ${esc(u.lastName)}</h1>
           <p>${goal}</p>
-          ${chips.length ? `<div class="tags" style="margin:10px 0 0">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}</div>
-        <div class="big"><span data-cd="d" data-anim>–</span><small>gün kaldı</small>${yks ? `<small class="ex">TYT · ${fmtLong(S.plan.exam)}</small><small class="ex">AYT · ${fmtLong(S.plan.ayt)}</small>` : `<small class="ex">${esc((Y.sessionOf(K, S.plan.exam) || { label: E.name }).label)} · ${fmtLong(S.plan.exam)}</small>`}</div></div>
+          ${chips.length ? `<div class="tags" style="margin:10px 0 0">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}</div></div>
       <div class="grid2" style="margin-bottom:14px">
         <div class="card c-mat"><h2><span class="ico">${ICON.user}</span>Kişisel bilgiler</h2>
           <div class="photo-row">${avatarHTML('lg')}<div class="stack" style="gap:6px">
@@ -1104,14 +1086,13 @@
   }
 
   // ---------- GİRİŞ / KAYIT ----------
-  // Giriş ekranı: sınav seçilince geri sayım o sınava döner
+  // Giriş ekranı: seçilen sınav kayıt formuna geçer (geri sayım yok; sayaç yalnızca menüde)
   function authBrand() {
-    const k = S.authExam || 'yks', E = Y.EXAMS[k], ses = Y.nextSession(k, dt.todayISO());
+    const k = S.authExam || 'yks', E = Y.EXAMS[k];
     return `<section class="auth-brand">
       <h1 class="auth-logo">${LOGO}</h1>
-      <div class="auth-exams" role="group" aria-label="Geri sayım için sınav seç">${Object.entries(Y.EXAMS).map(([x, e]) => `<button type="button" data-auth-exam="${x}" aria-pressed="${x === k}">${e.name}</button>`).join('')}</div>
-      <div class="auth-cdl"><b>${esc(E.dat)} kalan süre</b><span>${esc(ses.label)} · ${fmtLong(ses.date)}, ${ses.time}</span></div>
-      <div class="auth-cd"><div><b data-cd="d" data-anim>–</b><small>gün</small></div><div><b data-cd="h" data-anim>–</b><small>saat</small></div><div><b data-cd="m" data-anim>–</b><small>dakika</small></div><div class="cd-sec"><b data-cd="s" data-anim>–</b><small>saniye</small></div></div>
+      <div class="auth-exams" role="group" aria-label="Hazırlandığın sınavı seç">${Object.entries(Y.EXAMS).map(([x, e]) => `<button type="button" data-auth-exam="${x}" aria-pressed="${x === k}">${e.name}</button>`).join('')}</div>
+      <div class="auth-cdl"><b>${esc(E.full)}</b><span>Programın, çalışma takvimin ve deneme analizlerin bu sınava göre kurulur.</span></div>
       <p>Kareli ajandan, kitaplığın, odak zamanlayıcın ve çalışma arkadaşların tek yerde. LGS, YKS, YDS, ALES ve KPSS’ye hazırlananlar için.</p>
       <ul><li>Günlük, haftalık, aylık program; hazırlandığın sınava göre kurulur</li><li>Kaynaklarım: kitabından ve video listenden günlük görev</li><li>Odaklanma zamanlayıcısı, çalışma odaları, deneme analizleri</li><li>Pini: programını seninle kuran çalışma asistanın</li></ul>
       <span class="auth-pini">${PINI}</span></section>`;
@@ -1460,9 +1441,9 @@
   });
 
   window.SH = {
-    S, Y, CH, CAT, dt, esc, r2, fmtMin, mmss, ICON, BOT_SVG, PINI, LOGO, ROLE_LABEL, SUBJ_LABEL, SUBJ_CLS, FIELDS, GRADES, GRADES_BY, examK, examDef, adminMode, countdownCard, EXAM_TYPES,
+    S, Y, CH, CAT, dt, esc, r2, fmtMin, mmss, ICON, BOT_SVG, PINI, LOGO, ROLE_LABEL, SUBJ_LABEL, SUBJ_CLS, FIELDS, GRADES, GRADES_BY, examK, examDef, adminMode, EXAM_TYPES,
     api, save, toast, flushAll, rebuild, renderShell, route, rerender, renderView, planDay, clampDay, speed, quoteFor, quoteHTML, taskRow, blockHTML, findTask,
-    twoStep, showMsg, openPlayer, ytParse, enterRemote, exitRemote, applyData, avatarHTML, initials, examLines, cdBoxes, fmtLong, normLibrary, blockTopics,
+    twoStep, showMsg, openPlayer, ytParse, enterRemote, exitRemote, applyData, avatarHTML, initials, fmtLong, normLibrary, blockTopics,
     views: VIEWS, forms: {}, profileCards, onShell: [],
   };
   document.addEventListener('DOMContentLoaded', boot);
